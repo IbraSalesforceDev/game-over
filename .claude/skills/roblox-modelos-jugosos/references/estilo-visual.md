@@ -1,6 +1,9 @@
 # Estilo visual en 3D
 
-Referencias: `assets/referencias/escaparate.png` y `assets/referencias/skins-voxel.png`.
+Referencias: `assets/referencias/isla.png`, `corral.png` y `skins-voxel.png`.
+
+De las capturas de otros juegos se toma solo el acabado gráfico (bloques, studs,
+colores, goteo). La composición, los animales y los objetos se inventan.
 
 ## Índice
 1. Paleta y luz (sin brillo)
@@ -51,6 +54,16 @@ bajo. Si la escena parece que emite luz, baja eso antes de tocar colores.
 - Alturas en múltiplos de 2 studs. Varias mesetas pegadas con alturas distintas
   forman una pared de cañón (`Escenario.pared`).
 
+### Isla flotante y construcciones
+
+- `Escenario.isla`: meseta con goteo y, debajo, capas de tierra y roca que se
+  estrechan en escalones. Varias islas a distintas alturas dan profundidad sin suelo.
+- `Escenario.casita`: paredes de madera con studs, esquinas oscuras, tejado
+  escalonado en dos tonos, puerta, ventanas con jardinera y chimenea.
+- `Escenario.estanque`: agua con borde de piedras con studs y nenúfares.
+- `Escenario.incubadora`: base de piedra con ribete dorado y nido de paja.
+- `Escenario.cartel`, `Escenario.flores`, `Escenario.caminoPiedras` para los detalles.
+
 ## 4. Vegetación
 
 - **Árbol de selva**: tronco en dos tramos desplazados, dos ramas, 4 copas planas
@@ -67,19 +80,20 @@ bajo. Si la escena parece que emite luz, baja eso antes de tocar colores.
 Receta (todas las de `Mascotas.lua` la siguen):
 
 - **Solo cajas.** Cuerpo, cabeza, patas, cola. Lo curvo, en escalones (orejas de
-  zorro = 3 bloques que se estrechan; caparazón = 3 capas).
-- **Proporciones del animal real**, simplificadas: la jirafa es alta, la tortuga
-  plana, el cerdo ancho. Cabeza un 20-30 % más grande de lo real.
+  zorro = 3 bloques que se estrechan; corona del búho = aro y tres puntas).
+- **Proporciones del animal real**, simplificadas: la rana baja y ancha, el búho
+  erguido, el cerdo ancho. Cabeza un 20-30 % más grande de lo real.
 - **Ojos de píxel**: bloque negro de ~0,25 × 0,3 pegado a la cara, con un píxel
-  blanco de brillo arriba a la derecha. En animales con ojos laterales (jirafa),
-  en los lados de la cabeza.
+  blanco de brillo arriba a la derecha. Si el animal tiene ojos especiales, se
+  exageran con bloques (la rana los lleva saltones encima de la cabeza; el búho,
+  grandes y amarillos con la pupila de píxel).
 - **Dibujos** con bloques finos (0,04 de grosor) que sobresalen apenas: manchas,
   rayas, placas, pecho blanco, mejillas.
 - **Paleta por animal**: un color base, un secundario (tripa, morro, pecho) y un
   oscuro para pezuñas, nariz y puntas.
 - Apoyada en el suelo, mirando a -Z, 15-45 piezas, soldada a la pieza del cuerpo.
-- La rareza no se nota en brillos: se nota en el color de la tarjeta, en el
-  tamaño, en detalles extra (corona, alas) o en variantes de color (ORO, DIAMANTE).
+- La rareza no se nota en brillos: se nota en el color de su etiqueta, en el
+  tamaño, en detalles extra (la corona del búho rey) o en variantes de color.
 
 ## 6. Errores típicos
 

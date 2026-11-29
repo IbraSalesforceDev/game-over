@@ -226,4 +226,152 @@ function Escenario.valla(padre, desde, hasta, color)
 	return m
 end
 
+------------------------------------------------------------------------------- isla flotante y construcciones
+
+-- Isla flotante: meseta de césped con goteo y, debajo, capas de tierra y roca que se estrechan
+-- en escalones hasta acabar en punta. "centro" es el centro de la superficie de césped.
+function Escenario.isla(padre, centro, ancho, fondo, grosor)
+	local m = modelo("Isla", padre)
+	grosor = grosor or 8
+	Escenario.meseta(m, centro - Vector3.new(0, grosor, 0), Vector3.new(ancho, grosor, fondo))
+	local y = centro.Y - grosor
+	local w, d = ancho - 4, fondo - 4
+	local capa = 0
+	while w > 4 and d > 4 do
+		local alto = 3
+		local color = capa < 2 and MJ.Paleta.Tierra or MJ.Paleta.Roca
+		local p = P({ Name = "Raiz", Size = Vector3.new(w, alto, d), Color = color, CFrame = CFrame.new(centro.X, y - alto / 2, centro.Z), Parent = m })
+		MJ.studs(p, MJ.CARAS_LADOS)
+		y = y - alto
+		w = w - azar:NextInteger(3, 5) * 2
+		d = d - azar:NextInteger(3, 5) * 2
+		capa = capa + 1
+	end
+	return m
+end
+
+-- Casita de madera con tejado escalonado, puerta, ventanas y chimenea. Mira hacia -Z.
+function Escenario.casita(padre, pos, colorTejado)
+	local m = modelo("Casita", padre)
+	local madera, oscura = Color3.fromRGB(196, 140, 90), MJ.Paleta.MaderaOscura
+	colorTejado = colorTejado or Color3.fromRGB(220, 70, 60)
+	local paredes = P({ Name = "Paredes", Size = Vector3.new(10, 6, 8), Color = madera, CFrame = CFrame.new(pos + Vector3.new(0, 3, 0)), Parent = m })
+	MJ.studs(paredes, MJ.CARAS_LADOS, 4)
+	for _, x in ipairs({ -5, 5 }) do
+		for _, z in ipairs({ -4, 4 }) do
+			P({ Name = "Esquina", Size = Vector3.new(0.8, 6.2, 0.8), Color = oscura, CFrame = CFrame.new(pos + Vector3.new(x, 3.1, z)), Parent = m })
+		end
+	end
+	for i = 0, 3 do
+		local t = P({ Name = "Tejado", Size = Vector3.new(11.6 - i * 2.6, 1.2, 9.6 - i * 2.2), Color = (i % 2 == 0) and colorTejado or MJ.oscurecer(colorTejado, 0.12),
+			CFrame = CFrame.new(pos + Vector3.new(0, 6.6 + i * 1.2, 0)), Parent = m })
+		MJ.studs(t, MJ.CARAS_TODAS, 4)
+	end
+	P({ Name = "Chimenea", Size = Vector3.new(1.4, 3, 1.4), Color = MJ.Paleta.Roca, CFrame = CFrame.new(pos + Vector3.new(3, 8.8, 1.5)), Parent = m })
+	P({ Name = "Puerta", Size = Vector3.new(2.2, 3.6, 0.3), Color = oscura, CFrame = CFrame.new(pos + Vector3.new(0, 1.8, -4.1)), Parent = m })
+	P({ Name = "Pomo", Size = Vector3.new(0.3, 0.3, 0.2), Color = Color3.fromRGB(255, 200, 40), CFrame = CFrame.new(pos + Vector3.new(0.7, 1.8, -4.3)), Parent = m })
+	for _, x in ipairs({ -3.2, 3.2 }) do
+		P({ Name = "Ventana", Size = Vector3.new(1.8, 1.6, 0.2), Color = Color3.fromRGB(150, 215, 255), CFrame = CFrame.new(pos + Vector3.new(x, 3.6, -4.05)), Parent = m })
+		P({ Name = "Marco", Size = Vector3.new(2.2, 0.25, 0.3), Color = oscura, CFrame = CFrame.new(pos + Vector3.new(x, 2.7, -4.1)), Parent = m })
+		local f = P({ Name = "Jardinera", Size = Vector3.new(2, 0.5, 0.6), Color = oscura, CFrame = CFrame.new(pos + Vector3.new(x, 2.4, -4.4)), Parent = m })
+		for k = 0, 2 do
+			P({ Name = "Flor", Size = Vector3.new(0.4, 0.4, 0.4), Color = (k == 1) and Color3.fromRGB(255, 220, 60) or Color3.fromRGB(255, 90, 140),
+				CFrame = CFrame.new(f.Position + Vector3.new(-0.6 + k * 0.6, 0.4, 0)), Parent = m })
+		end
+	end
+	P({ Name = "Escalon", Size = Vector3.new(3.4, 0.4, 1.4), Color = MJ.Paleta.Roca, CFrame = CFrame.new(pos + Vector3.new(0, 0.2, -4.8)), Parent = m })
+	return m
+end
+
+-- Estanque cuadrado con borde de piedras, nenúfares y alguna piedra suelta.
+function Escenario.estanque(padre, centro, ancho, fondo)
+	local m = modelo("Estanque", padre)
+	Escenario.agua(m, centro.X - ancho / 2, centro.Z - fondo / 2, centro.X + ancho / 2, centro.Z + fondo / 2, centro.Y + 0.15)
+	local function piedra(x, z, w, d)
+		local p = P({ Name = "Borde", Size = Vector3.new(w, 0.8, d), Color = MJ.aclarar(MJ.Paleta.Roca, azar:NextNumber() * 0.15),
+			CFrame = CFrame.new(centro + Vector3.new(x, 0.4, z)), Parent = m })
+		MJ.studs(p, nil, 4)
+	end
+	for x = -ancho / 2, ancho / 2 - 2, 2 do
+		piedra(x + 1, -fondo / 2 - 0.75, 2, 1.5)
+		piedra(x + 1, fondo / 2 + 0.75, 2, 1.5)
+	end
+	for z = -fondo / 2 - 1.5, fondo / 2 - 0.5, 2 do
+		piedra(-ancho / 2 - 0.75, z + 1, 1.5, 2)
+		piedra(ancho / 2 + 0.75, z + 1, 1.5, 2)
+	end
+	for k = 1, 4 do
+		local x, z = (azar:NextNumber() - 0.5) * (ancho - 3), (azar:NextNumber() - 0.5) * (fondo - 3)
+		P({ Name = "Nenufar", Size = Vector3.new(1.4, 0.1, 1.4), Color = MJ.Paleta.HojaClara, CFrame = CFrame.new(centro + Vector3.new(x, 0.3, z)) * CFrame.Angles(0, azar:NextNumber() * 3, 0), Parent = m })
+		if k % 2 == 0 then
+			P({ Name = "Flor", Size = Vector3.new(0.4, 0.3, 0.4), Color = Color3.fromRGB(255, 150, 200), CFrame = CFrame.new(centro + Vector3.new(x, 0.5, z)), Parent = m })
+		end
+	end
+	return m
+end
+
+-- Macizo de flores: caja de madera con flores de bloque.
+function Escenario.flores(padre, pos, color)
+	local m = modelo("Flores", padre)
+	local caja = P({ Name = "Macetero", Size = Vector3.new(3, 0.8, 1.6), Color = MJ.Paleta.Madera, CFrame = CFrame.new(pos + Vector3.new(0, 0.4, 0)), Parent = m })
+	MJ.studs(caja, MJ.CARAS_LADOS, 4)
+	P({ Name = "Tierra", Size = Vector3.new(2.7, 0.1, 1.3), Color = MJ.Paleta.TierraOscura, CFrame = CFrame.new(pos + Vector3.new(0, 0.82, 0)), Parent = m })
+	for k = 0, 3 do
+		local x = -1 + k * 0.66
+		P({ Name = "Tallo", Size = Vector3.new(0.15, 0.6, 0.15), Color = MJ.Paleta.Hoja, CFrame = CFrame.new(pos + Vector3.new(x, 1.15, 0)), Parent = m })
+		P({ Name = "Flor", Size = Vector3.new(0.5, 0.5, 0.5), Color = (k % 2 == 0) and (color or Color3.fromRGB(255, 90, 140)) or Color3.fromRGB(255, 220, 60),
+			CFrame = CFrame.new(pos + Vector3.new(x, 1.6, 0)), Parent = m })
+	end
+	return m
+end
+
+-- Camino de losas de piedra entre dos puntos (con un poco de desorden).
+function Escenario.caminoPiedras(padre, desde, hasta)
+	local m = modelo("CaminoPiedras", padre)
+	local dir = hasta - desde
+	local n = math.max(1, math.floor(dir.Magnitude / 2.6))
+	for i = 0, n do
+		local p = desde + dir * (i / n) + Vector3.new((azar:NextNumber() - 0.5) * 0.8, 0, (azar:NextNumber() - 0.5) * 0.8)
+		local losa = P({ Name = "Losa", Size = Vector3.new(2, 0.3, 2), Color = MJ.aclarar(MJ.Paleta.Roca, 0.1 + azar:NextNumber() * 0.15),
+			CFrame = CFrame.new(p + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, azar:NextNumber() * 0.5, 0), Parent = m })
+		MJ.studs(losa, nil, 4)
+	end
+	return m
+end
+
+-- Incubadora: nido de paja sobre una base de piedra con ribete dorado. Devuelve el modelo
+-- y la posición donde va el huevo.
+function Escenario.incubadora(padre, pos)
+	local m = modelo("Incubadora", padre)
+	local base = P({ Name = "Base", Size = Vector3.new(6, 1.2, 6), Color = MJ.Paleta.Roca, CFrame = CFrame.new(pos + Vector3.new(0, 0.6, 0)), Parent = m })
+	MJ.studs(base, MJ.CARAS_TODAS, 4)
+	P({ Name = "Ribete", Size = Vector3.new(6.2, 0.3, 6.2), Color = Color3.fromRGB(255, 200, 40), CFrame = CFrame.new(pos + Vector3.new(0, 1.25, 0)), Parent = m })
+	local paja = Color3.fromRGB(235, 200, 90)
+	for _, x in ipairs({ -1.6, 1.6 }) do
+		P({ Name = "Paja", Size = Vector3.new(0.8, 0.8, 4), Color = paja, CFrame = CFrame.new(pos + Vector3.new(x, 1.8, 0)), Parent = m })
+		P({ Name = "Paja", Size = Vector3.new(4, 0.8, 0.8), Color = MJ.oscurecer(paja, 0.06), CFrame = CFrame.new(pos + Vector3.new(0, 1.8, x)), Parent = m })
+	end
+	P({ Name = "Fondo", Size = Vector3.new(3, 0.3, 3), Color = MJ.oscurecer(paja, 0.12), CFrame = CFrame.new(pos + Vector3.new(0, 1.55, 0)), Parent = m })
+	return m, pos + Vector3.new(0, 1.7, 0)
+end
+
+-- Cartel de madera con texto gordo (SurfaceGui en la cara delantera, que mira a -Z).
+function Escenario.cartel(padre, pos, texto, giroY)
+	local m = modelo("Cartel", padre)
+	local cf = CFrame.new(pos) * CFrame.Angles(0, giroY or 0, 0)
+	P({ Name = "Poste", Size = Vector3.new(0.5, 3.5, 0.5), Color = MJ.Paleta.MaderaOscura, CFrame = cf * CFrame.new(0, 1.75, 0.1), Parent = m })
+	local tabla = P({ Name = "Tabla", Size = Vector3.new(6, 1.8, 0.4), Color = MJ.Paleta.Madera, CFrame = cf * CFrame.new(0, 3.6, 0), Parent = m })
+	local sg = Instance.new("SurfaceGui")
+	sg.Face = Enum.NormalId.Front
+	sg.PixelsPerStud = 40
+	sg.Parent = tabla
+	local marco = Instance.new("Frame")
+	marco.BackgroundTransparency = 1
+	marco.Size = UDim2.fromScale(0.9, 0.8)
+	marco.Position = UDim2.fromScale(0.05, 0.1)
+	marco.Parent = sg
+	MJ.textoGordo(marco, texto, MJ.Paleta.Blanco, 4)
+	return m
+end
+
 return Escenario

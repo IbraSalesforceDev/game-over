@@ -98,7 +98,12 @@ Color3 = {
 local function stub(nombre) return { new = function(...) return { tipo = nombre, ... } end } end
 TweenInfo = stub("TweenInfo"); NumberRange = stub("NumberRange"); NumberSequence = stub("NumberSequence")
 NumberSequenceKeypoint = stub("NumberSequenceKeypoint"); ColorSequence = stub("ColorSequence"); ColorSequenceKeypoint = stub("ColorSequenceKeypoint")
-UDim = stub("UDim"); UDim2 = { new = function(...) return { ... } end, fromScale = function(...) return { ... } end, fromOffset = function(...) return { ... } end }
+UDim = stub("UDim")
+UDim2 = {
+  new = function(xs, xo, ys, yo) return { tipo = "UDim2", xs or 0, xo or 0, ys or 0, yo or 0 } end,
+  fromScale = function(x, y) return { tipo = "UDim2", x or 0, 0, y or 0, 0 } end,
+  fromOffset = function(x, y) return { tipo = "UDim2", 0, x or 0, 0, y or 0 } end,
+}
 
 Enum = setmetatable({}, { __index = function(_, cat)
   return setmetatable({}, { __index = function(_, item) return { Name = item, EnumType = cat } end })
@@ -123,8 +128,10 @@ task = {
 }
 
 ---------------------------------------------------------------- Instancias
-local EVENTOS = { Changed = 1, MouseClick = 1, Completed = 1, Touched = 1, MouseEnter = 1, MouseLeave = 1, MouseButton1Down = 1, MouseButton1Up = 1, MouseButton1Click = 1 }
-local function senal() return { Connect = function() return { Disconnect = function() end } end } end
+local EVENTOS = { Changed = 1, MouseClick = 1, Completed = 1, Touched = 1, MouseEnter = 1, MouseLeave = 1, MouseButton1Down = 1, MouseButton1Up = 1,
+  MouseButton1Click = 1, Activated = 1, RenderStepped = 1, Heartbeat = 1, Stepped = 1, ChildAdded = 1, DescendantAdded = 1, PlayerAdded = 1, PlayerRemoving = 1,
+  OnServerEvent = 1, OnClientEvent = 1, Triggered = 1 }
+local function senal() return { Connect = function() return { Disconnect = function() end } end, Wait = function() end, Once = function() end } end
 local BASEPARTS = { Part = true, WedgePart = true, SpawnLocation = true }
 local Inst = {}
 local instancias = {}
@@ -167,7 +174,7 @@ function Inst.m_GetDescendants(o)
   rec(o) return t
 end
 function Inst.m_FindFirstChild(o, n) for _, h in ipairs(o.__hijos) do if h.__props.Name == n then return h end end return nil end
-function Inst.m_WaitForChild(o, n) local h = Inst.m_FindFirstChild(o, n) assert(h, "WaitForChild sin hijo " .. n) return h end
+function Inst.m_WaitForChild(o, n, espera) local h = Inst.m_FindFirstChild(o, n) assert(h or espera, "WaitForChild sin hijo " .. n) return h end
 function Inst.m_FindFirstChildOfClass(o, c) for _, h in ipairs(o.__hijos) do if h.__clase == c then return h end end return nil end
 function Inst.m_IsA(o, c) if c == "BasePart" then return BASEPARTS[o.__clase] == true end return o.__clase == c end
 function Inst.m_Destroy(o) o.Parent = nil end
@@ -208,6 +215,8 @@ function Inst.m_GetExtentsSize(o) local _, s = Inst.m_GetBoundingBox(o) return s
 function Inst.m_GetPivot(o) return o.__props.PrimaryPart and o.__props.PrimaryPart.__props.CFrame or (Inst.m_GetBoundingBox(o)) end
 function Inst.m_PivotTo() end
 function Inst.m_Emit() end
+function Inst.m_GetPropertyChangedSignal() return senal() end
+function Inst.m_GetAttributeChangedSignal() return senal() end
 function Inst.m_Play() end
 function Inst.m_CanSetNetworkOwnership() return false end
 
@@ -227,5 +236,5 @@ game = { GetService = function(_, n)
   return servicios[n]
 end }
 -- TweenService:Create y Debris:AddItem como métodos genéricos.
-function Inst.m_Create() return { Play = function() end, Completed = senal() } end
+function Inst.m_Create() return { Play = function() end, Completed = senal(), Cancel = function() end } end
 function Inst.m_AddItem() end
