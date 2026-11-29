@@ -4,11 +4,15 @@
 
 | Efecto | Cómo | Tiempo |
 |---|---|---|
-| Pop de escala | `pop(modelo, 0.2)`: Model:ScaleTo con Quad y luego Elastic | 0,08 s + 0,35 s |
-| Flote/respiración | `flotar(raiz, 0.4, 1.2)`: Sine InOut, infinito, ida y vuelta | 1-1,5 s por ciclo |
-| Giro lento | anillos de rareza, monedas: `CFrame.Angles` en bucle con Heartbeat | 4-6 s por vuelta |
-| Ráfaga de partículas | `chispas(parte, color):Emit(15)` | instantáneo |
-| Número flotante | `numeroFlotante(parte, "+$25")`: sube y se desvanece | 0,9 s |
+| Pop de escala | `MJ.pop(modelo, 0.2)`: Model:ScaleTo con Quad y luego Elastic | 0,08 s + 0,4 s |
+| Aparición | `MJ.aparecer(modelo)`: de 0,05 a 1 con Back | 0,6 s |
+| Flote/respiración | `MJ.flotar(raiz, 0.4, 1.2)`: Sine InOut, infinito, ida y vuelta | 1-1,5 s por ciclo |
+| Parpadeo | `Mascotas.parpadear(ojos, colorPiel)` | cada 2-5 s |
+| Giro lento | `MJ.marcarGiro(modelo, 0.12)` + `MJ.iniciarGirosCliente()` en un LocalScript | 4-10 s por vuelta |
+| Aura | `MJ.aura(parte, color, ritmo)`: chispas suaves continuas | siempre |
+| Ráfaga de partículas | `MJ.chispas(parte, color):Emit(15)` | instantáneo |
+| Número flotante | `MJ.numeroFlotante(parte, "+$25")`: sube y se desvanece | 0,9 s |
+| Pop de interfaz | `MJ.popGui(marco)` al subir el dinero | 0,35 s |
 | Destello | `Highlight` con FillTransparency de 0,2 → 1 | 0,25 s |
 | Sacudida de cámara | pequeño offset aleatorio en `Humanoid.CameraOffset` (LocalScript) | 0,15 s, solo para cosas grandes |
 | Luz | `PointLight` que sube de brillo y vuelve | 0,3 s |
@@ -29,6 +33,7 @@ compra legendaria: todo, más un mensaje grande en pantalla.
 No inventes IDs. Escribe `"rbxassetid://TU_ID"` y dile al usuario qué buscar en
 la Creator Store (Toolbox → Audio): "pop", "coin", "munch", "sparkle",
 "level up". Consejos:
+- `MJ.sonar` ignora los IDs que sigan siendo `TU_ID`, así que el juego funciona sin sonidos.
 - Varía el tono en cada reproducción: `sonido.PlaybackSpeed = 0.9 + math.random() * 0.25`.
   Así el mismo sonido repetido 100 veces no cansa.
 - Volumen 0,4-0,6 para sonidos frecuentes; los raros pueden ir más altos.
@@ -44,7 +49,7 @@ la Creator Store (Toolbox → Audio): "pop", "coin", "munch", "sparkle",
   cambian, haz pop del número.
 - En móvil: botones de al menos 80 px y a los lados, no en el centro.
 
-`botonGordo()` del módulo hace todo esto.
+`MJ.botonGordo(padre, texto, emoji, tamaño)` hace todo esto; el icono puede ser un emoji (📘 🧺 🐾 🍎) o un `rbxassetid://`. `hud-cliente.lua` es un HUD completo de ejemplo.
 
 ## El bucle de recompensas (por qué la gente se queda)
 

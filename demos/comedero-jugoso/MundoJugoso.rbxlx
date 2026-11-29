@@ -1,0 +1,1675 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+<Item class="Workspace" referent="RBX4"><Properties><string name="Name">Workspace</string></Properties></Item>
+<Item class="ReplicatedStorage" referent="RBX5"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX1"><Properties><string name="Name">ModeloJugoso</string><ProtectedString name="Source"><![CDATA[--[[
+	ModeloJugoso: utilidades para construir modelos coloridos y con "jugo" en Roblox.
+
+	Dónde va: ModuleScript en ReplicatedStorage, con el nombre "ModeloJugoso".
+	Uso:      local MJ = require(game.ReplicatedStorage.ModeloJugoso)
+	          MJ.configurar({ texturaStuds = "rbxassetid://...", texturaTierra = "rbxassetid://..." })
+
+	Las texturas son opcionales: sin ellas las piezas usan color plano y SurfaceType.Studs.
+	Se suben desde Studio (Asset Manager > Importar) con los PNG de assets/texturas de la skill.
+]]
+
+local TweenService = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
+local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
+
+local MJ = {}
+
+MJ.ETIQUETA_GIRO = "GiroJugoso" -- el LocalScript del cliente hace girar lo que lleve esta etiqueta
+
+MJ.Texturas = { Studs = nil, Tierra = nil }
+
+function MJ.configurar(opciones)
+	opciones = opciones or {}
+	if opciones.texturaStuds and opciones.texturaStuds ~= "" then MJ.Texturas.Studs = opciones.texturaStuds end
+	if opciones.texturaTierra and opciones.texturaTierra ~= "" then MJ.Texturas.Tierra = opciones.texturaTierra end
+end
+
+MJ.Paleta = {
+	Cesped = Color3.fromRGB(99, 217, 58),
+	CespedOscuro = Color3.fromRGB(82, 198, 45),
+	Tierra = Color3.fromRGB(142, 86, 49),
+	Camino = Color3.fromRGB(255, 173, 61),
+	Cielo = Color3.fromRGB(80, 190, 255),
+	Hielo = Color3.fromRGB(127, 208, 255),
+	Oro = Color3.fromRGB(255, 201, 60),
+	Moflete = Color3.fromRGB(255, 140, 170),
+	Contorno = Color3.fromRGB(21, 21, 31),
+	Dinero = Color3.fromRGB(125, 255, 92),
+	Blanco = Color3.new(1, 1, 1),
+	Pupila = Color3.fromRGB(25, 25, 42),
+	Madera = Color3.fromRGB(201, 140, 82),
+	MaderaOscura = Color3.fromRGB(138, 90, 50),
+}
+
+MJ.Rareza = {
+	Comun = Color3.fromRGB(184, 194, 204),
+	Raro = Color3.fromRGB(63, 169, 255),
+	Epico = Color3.fromRGB(180, 85, 255),
+	Legendario = Color3.fromRGB(255, 201, 60),
+	Mitico = Color3.fromRGB(255, 90, 200),
+}
+
+function MJ.aclarar(color, cuanto) return color:Lerp(Color3.new(1, 1, 1), cuanto or 0.45) end
+function MJ.oscurecer(color, cuanto) return color:Lerp(Color3.new(0, 0, 0), cuanto or 0.2) end
+
+------------------------------------------------------------------------------- piezas
+
+local function aplicar(p, props)
+	for clave, valor in pairs(props) do
+		if clave ~= "Parent" then p[clave] = valor end
+	end
+	p.Parent = props.Parent
+	return p
+end
+
+local function base(p)
+	p.Anchored = true
+	p.Material = Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	return p
+end
+
+-- Part con valores de "juguete". props acepta cualquier propiedad de Part.
+function MJ.parte(props)
+	return aplicar(base(Instance.new("Part")), props)
+end
+
+-- Elipsoide: Part con SpecialMesh de esfera, que sí admite tamaños no uniformes.
+function MJ.elipsoide(props)
+	local p = MJ.parte(props)
+	local malla = Instance.new("SpecialMesh")
+	malla.MeshType = Enum.MeshType.Sphere
+	malla.Parent = p
+	return p
+end
+
+function MJ.cuna(props)
+	return aplicar(base(Instance.new("WedgePart")), props)
+end
+
+-- Cilindro de pie: en Roblox el eje del cilindro es X, así que se gira 90° en Z.
+function MJ.cilindro(props, diametro, alto, centro)
+	props.Shape = Enum.PartType.Cylinder
+	props.Size = Vector3.new(alto, diametro, diametro)
+	props.CFrame = CFrame.new(centro) * CFrame.Angles(0, 0, math.rad(90))
+	return MJ.parte(props)
+end
+
+-- Studs en las caras indicadas (por defecto, arriba), teñidos con el color de la pieza.
+function MJ.studs(parte, caras, studsPorTesela)
+	caras = caras or { Enum.NormalId.Top }
+	if not MJ.Texturas.Studs then
+		parte.TopSurface = Enum.SurfaceType.Studs
+		return
+	end
+	for _, cara in ipairs(caras) do
+		local t = Instance.new("Texture")
+		t.Texture = MJ.Texturas.Studs
+		t.Face = cara
+		t.StudsPerTileU = studsPorTesela or 8
+		t.StudsPerTileV = studsPorTesela or 8
+		t.Color3 = parte.Color
+		t.Parent = parte
+	end
+end
+
+-- Tierra pixelada en los cuatro lados, teñida con el color de la pieza.
+function MJ.lateralesTierra(parte)
+	if not MJ.Texturas.Tierra then return end
+	for _, cara in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right }) do
+		local t = Instance.new("Texture")
+		t.Texture = MJ.Texturas.Tierra
+		t.Face = cara
+		t.StudsPerTileU = 8
+		t.StudsPerTileV = 8
+		t.Color3 = parte.Color
+		t.Parent = parte
+	end
+end
+
+-- Ojo grande con pupila y brillo. cframe mira hacia donde mira el ojo (-Z es "delante").
+function MJ.ojo(parent, cframe, tam)
+	local carpeta = Instance.new("Model")
+	carpeta.Name = "Ojo"
+	MJ.parte({ Name = "Blanco", Shape = Enum.PartType.Ball, Size = Vector3.new(tam, tam, tam),
+		Color = MJ.Paleta.Blanco, CFrame = cframe, Parent = carpeta })
+	local tp = tam * 0.62
+	MJ.parte({ Name = "Pupila", Shape = Enum.PartType.Ball, Size = Vector3.new(tp, tp, tp),
+		Color = MJ.Paleta.Pupila, CFrame = cframe * CFrame.new(0, -tam * 0.04, -tam * 0.24), Parent = carpeta })
+	local tb = tam * 0.22
+	MJ.parte({ Name = "Brillo", Shape = Enum.PartType.Ball, Size = Vector3.new(tb, tb, tb),
+		Color = MJ.Paleta.Blanco, Material = Enum.Material.Neon,
+		CFrame = cframe * CFrame.new(tam * 0.13, tam * 0.13, -tam * 0.47), Parent = carpeta })
+	carpeta.Parent = parent
+	return carpeta
+end
+
+function MJ.mofletes(parent, cframeCabeza, separacion, tam, z)
+	for _, s in ipairs({ -1, 1 }) do
+		MJ.elipsoide({ Name = "Moflete", Size = Vector3.new(tam, tam * 0.7, tam * 0.5), Color = MJ.Paleta.Moflete,
+			Transparency = 0.3, CFrame = cframeCabeza * CFrame.new(s * separacion, -tam * 0.75, z), Parent = parent })
+	end
+end
+
+-- Suelda todas las piezas del modelo a la raíz (que queda anclada).
+function MJ.soldar(modelo, raiz)
+	modelo.PrimaryPart = raiz
+	raiz.Anchored = true
+	for _, d in ipairs(modelo:GetDescendants()) do
+		if d:IsA("BasePart") and d ~= raiz then
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = raiz
+			w.Part1 = d
+			w.Parent = d
+			d.Anchored = false
+			d.CanCollide = false
+			d.Massless = true
+		end
+	end
+end
+
+-- Marca algo para que el cliente lo haga girar (anillos, rombos, monedas). Más barato que girar en el servidor.
+function MJ.marcarGiro(instancia, vueltasPorSegundo)
+	instancia:SetAttribute("VelocidadGiro", vueltasPorSegundo or 0.15)
+	CollectionService:AddTag(instancia, MJ.ETIQUETA_GIRO)
+end
+
+------------------------------------------------------------------------------- animación y efectos
+
+function MJ.flotar(raiz, altura, segundos)
+	local info = TweenInfo.new(segundos or 1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+	local t = TweenService:Create(raiz, info, { CFrame = raiz.CFrame + Vector3.new(0, altura or 0.4, 0) })
+	t:Play()
+	return t
+end
+
+-- Escala animada de un modelo (Model:ScaleTo) con tween. Devuelve el tween.
+function MJ.escalarA(modelo, destino, info)
+	local escala = Instance.new("NumberValue")
+	escala.Value = modelo:GetScale()
+	escala.Changed:Connect(function(v) modelo:ScaleTo(math.max(v, 0.01)) end)
+	local t = TweenService:Create(escala, info, { Value = destino })
+	t.Completed:Connect(function() modelo:ScaleTo(destino) escala:Destroy() end)
+	t:Play()
+	return t
+end
+
+-- Aparición con rebote (de casi nada a tamaño normal).
+function MJ.aparecer(modelo)
+	modelo:ScaleTo(0.05)
+	return MJ.escalarA(modelo, 1, TweenInfo.new(0.6, Enum.EasingStyle.Back, Enum.EasingDirection.Out))
+end
+
+-- "Pop": crece un poco y vuelve con rebote elástico.
+local enPop = setmetatable({}, { __mode = "k" })
+function MJ.pop(modelo, fuerza)
+	if enPop[modelo] then return end
+	enPop[modelo] = true
+	local base0 = modelo:GetScale()
+	local t = MJ.escalarA(modelo, base0 * (1 + (fuerza or 0.2)), TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out))
+	t.Completed:Connect(function()
+		local t2 = MJ.escalarA(modelo, base0, TweenInfo.new(0.4, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out))
+		t2.Completed:Connect(function() enPop[modelo] = nil end)
+	end)
+end
+
+-- Emisor de partículas en reposo (Rate 0). Úsalo con :Emit(n).
+function MJ.chispas(parte, color, textura)
+	local att = Instance.new("Attachment")
+	att.Parent = parte
+	local pe = Instance.new("ParticleEmitter")
+	pe.Texture = textura or "rbxasset://textures/particles/sparkles_main.dds"
+	pe.Color = ColorSequence.new(color or MJ.Paleta.Oro)
+	pe.LightEmission = 0.6
+	pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 0) })
+	pe.Lifetime = NumberRange.new(0.5, 0.9)
+	pe.Speed = NumberRange.new(6, 11)
+	pe.SpreadAngle = Vector2.new(180, 180)
+	pe.Acceleration = Vector3.new(0, -12, 0)
+	pe.Rate = 0
+	pe.Parent = att
+	return pe
+end
+
+-- Chispas suaves y continuas (rareza épica o mejor).
+function MJ.aura(parte, color, ritmo)
+	local pe = MJ.chispas(parte, color)
+	pe.Speed = NumberRange.new(1, 2)
+	pe.Acceleration = Vector3.new(0, 2, 0)
+	pe.Lifetime = NumberRange.new(1, 1.6)
+	pe.SpreadAngle = Vector2.new(180, 180)
+	pe.Rate = ritmo or 6
+	return pe
+end
+
+-- Texto grande con borde grueso (estilo simulador) dentro de un GuiObject.
+function MJ.textoGordo(parent, texto, fuente, color, grosor)
+	local lbl = Instance.new("TextLabel")
+	lbl.BackgroundTransparency = 1
+	lbl.Size = UDim2.fromScale(1, 1)
+	lbl.Text = texto
+	lbl.TextScaled = true
+	lbl.Font = fuente or Enum.Font.FredokaOne
+	lbl.TextColor3 = color or MJ.Paleta.Blanco
+	local borde = Instance.new("UIStroke")
+	borde.Thickness = grosor or 3
+	borde.Color = MJ.Paleta.Contorno
+	borde.Parent = lbl
+	lbl.Parent = parent
+	return lbl
+end
+
+-- Cartel flotante sobre una parte: lineas = { {texto, color, fuente}, ... }.
+function MJ.cartel(parte, lineas, ancho, alturaSobre)
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "Cartel"
+	bb.Size = UDim2.fromScale(ancho or 7, 1.1 * #lineas)
+	bb.StudsOffset = Vector3.new(0, alturaSobre or 4, 0)
+	bb.Adornee = parte
+	bb.MaxDistance = 220
+	local lista = Instance.new("UIListLayout")
+	lista.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	lista.Parent = bb
+	local etiquetas = {}
+	for i, l in ipairs(lineas) do
+		local marco = Instance.new("Frame")
+		marco.BackgroundTransparency = 1
+		marco.Size = UDim2.fromScale(1, 1 / #lineas)
+		marco.LayoutOrder = i
+		marco.Parent = bb
+		etiquetas[i] = MJ.textoGordo(marco, l[1], l[3] or (i == 1 and Enum.Font.LuckiestGuy or Enum.Font.FredokaOne), l[2], 3)
+	end
+	bb.Parent = parte
+	return bb, etiquetas
+end
+
+-- Número/texto que sube y se desvanece encima de una parte ("+$25", "¡CRÍTICO!").
+function MJ.numeroFlotante(parte, texto, color, fuente)
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromScale(6, 1.8)
+	bb.StudsOffset = Vector3.new(0, 3, 0)
+	bb.AlwaysOnTop = true
+	bb.Adornee = parte
+	local lbl = MJ.textoGordo(bb, texto, fuente, color or MJ.Paleta.Dinero, 3)
+	local borde = lbl:FindFirstChildOfClass("UIStroke")
+	bb.Parent = parte
+	local info = TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(bb, info, { StudsOffset = Vector3.new((math.random() - 0.5) * 2, 6.5, 0) }):Play()
+	TweenService:Create(lbl, info, { TextTransparency = 1 }):Play()
+	TweenService:Create(borde, info, { Transparency = 1 }):Play()
+	Debris:AddItem(bb, 1)
+end
+
+-- Lanza una parte en arco desde origen hasta destino en "segundos" (física real, en el servidor).
+function MJ.lanzar(proyectil, origen, destino, segundos)
+	local t = segundos or 0.7
+	local g = Vector3.new(0, -workspace.Gravity, 0)
+	local v = (destino - origen) / t - g * (0.5 * t)
+	proyectil.Anchored = false
+	proyectil.CFrame = CFrame.new(origen)
+	proyectil.Parent = workspace
+	if proyectil:CanSetNetworkOwnership() then proyectil:SetNetworkOwner(nil) end
+	proyectil.AssemblyLinearVelocity = v
+	proyectil.AssemblyAngularVelocity = Vector3.new(math.random(-8, 8), math.random(-8, 8), math.random(-8, 8))
+	Debris:AddItem(proyectil, t + 3)
+end
+
+-- Estela de color para proyectiles.
+function MJ.estela(parte, color)
+	local a0 = Instance.new("Attachment") a0.Position = Vector3.new(0, 0.3, 0) a0.Parent = parte
+	local a1 = Instance.new("Attachment") a1.Position = Vector3.new(0, -0.3, 0) a1.Parent = parte
+	local e = Instance.new("Trail")
+	e.Attachment0 = a0
+	e.Attachment1 = a1
+	e.Color = ColorSequence.new(color)
+	e.Lifetime = 0.25
+	e.LightEmission = 0.5
+	e.Transparency = NumberSequence.new(0.2, 1)
+	e.Parent = parte
+	return e
+end
+
+-- Anillo de neón hecho con segmentos (Roblox no tiene toro). Devuelve el Model con pivote en el centro.
+function MJ.anilloNeon(parent, centro, radio, grosor, color, segmentos)
+	segmentos = segmentos or 28
+	local m = Instance.new("Model")
+	m.Name = "AnilloNeon"
+	local eje = MJ.parte({ Name = "Eje", Size = Vector3.new(0.2, 0.2, 0.2), Transparency = 1, CanCollide = false,
+		CFrame = CFrame.new(centro), Parent = m })
+	local largo = 2 * math.pi * radio / segmentos * 1.08
+	for i = 0, segmentos - 1 do
+		local a = i / segmentos * math.pi * 2
+		MJ.parte({ Name = "Segmento", Size = Vector3.new(grosor, grosor, largo), Color = color, Material = Enum.Material.Neon,
+			CanCollide = false, CastShadow = false,
+			CFrame = CFrame.new(centro + Vector3.new(math.cos(a) * radio, 0, math.sin(a) * radio)) * CFrame.Angles(0, -a, 0), Parent = m })
+	end
+	m.PrimaryPart = eje
+	m.Parent = parent
+	return m
+end
+
+function MJ.sonar(parte, id, volumen)
+	if not id or id == "" or string.find(id, "TU_ID") then return nil end
+	local s = Instance.new("Sound")
+	s.SoundId = id
+	s.Volume = volumen or 0.5
+	s.PlaybackSpeed = 0.9 + math.random() * 0.25
+	s.Parent = parte
+	s:Play()
+	Debris:AddItem(s, 3)
+	return s
+end
+
+-- Bloom + saturación + neblina: el look de simulador. Ejecutar una vez en el servidor.
+function MJ.ambienteJugoso()
+	local L = game:GetService("Lighting")
+	local function asegurar(clase, nombre, props)
+		local x = L:FindFirstChild(nombre) or Instance.new(clase)
+		x.Name = nombre
+		for k, v in pairs(props) do x[k] = v end
+		x.Parent = L
+		return x
+	end
+	asegurar("BloomEffect", "BloomJugoso", { Intensity = 0.7, Size = 28, Threshold = 0.92 })
+	asegurar("ColorCorrectionEffect", "ColorJugoso", { Saturation = 0.3, Contrast = 0.08, Brightness = 0.02 })
+	asegurar("SunRaysEffect", "RayosJugosos", { Intensity = 0.04, Spread = 0.6 })
+	asegurar("Atmosphere", "NeblinaJugosa", { Density = 0.28, Offset = 0.2, Color = Color3.fromRGB(210, 238, 255),
+		Decay = Color3.fromRGB(150, 205, 255), Glare = 0, Haze = 1.4 })
+	L.ClockTime = 13.5
+	L.Brightness = 2.6
+	L.OutdoorAmbient = Color3.fromRGB(165, 175, 195)
+	L.EnvironmentDiffuseScale = 0.6
+	L.EnvironmentSpecularScale = 0.6
+end
+
+------------------------------------------------------------------------------- interfaz
+
+-- Botón gordo estilo simulador (desde un LocalScript). icono: emoji ("📘") o "rbxassetid://...".
+function MJ.botonGordo(parent, texto, icono, tam, colorFondo)
+	tam = tam or 96
+	local b = Instance.new("ImageButton")
+	b.Name = "Boton" .. texto
+	b.Size = UDim2.fromOffset(tam, tam)
+	b.BackgroundColor3 = colorFondo or Color3.fromRGB(52, 55, 72)
+	b.AutoButtonColor = false
+	b.Image = ""
+
+	local esquinas = Instance.new("UICorner")
+	esquinas.CornerRadius = UDim.new(0.22, 0)
+	esquinas.Parent = b
+	local degradado = Instance.new("UIGradient")
+	degradado.Rotation = 90
+	degradado.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(170, 170, 185))
+	degradado.Parent = b
+	local borde = Instance.new("UIStroke")
+	borde.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	borde.Thickness = 4
+	borde.Color = MJ.Paleta.Contorno
+	borde.Parent = b
+
+	if icono and string.sub(icono, 1, 3) == "rbx" then
+		b.Image = icono
+		b.ScaleType = Enum.ScaleType.Fit
+	elseif icono then
+		local emoji = Instance.new("TextLabel")
+		emoji.BackgroundTransparency = 1
+		emoji.AnchorPoint = Vector2.new(0.5, 0.5)
+		emoji.Position = UDim2.fromScale(0.5, 0.45)
+		emoji.Size = UDim2.fromScale(0.75, 0.75)
+		emoji.Text = icono
+		emoji.TextScaled = true
+		emoji.Font = Enum.Font.GothamBold
+		emoji.Parent = b
+	end
+
+	local marco = Instance.new("Frame")
+	marco.BackgroundTransparency = 1
+	marco.AnchorPoint = Vector2.new(0.5, 0)
+	marco.Position = UDim2.new(0.5, 0, 1, -tam * 0.2)
+	marco.Size = UDim2.new(1.5, 0, 0, tam * 0.36)
+	marco.ZIndex = 2
+	marco.Parent = b
+	local etiqueta = MJ.textoGordo(marco, texto, Enum.Font.LuckiestGuy, MJ.Paleta.Blanco, 3)
+	etiqueta.ZIndex = 2
+	local gradTexto = Instance.new("UIGradient")
+	gradTexto.Rotation = 90
+	gradTexto.Color = ColorSequence.new(Color3.fromRGB(255, 236, 120), Color3.fromRGB(255, 140, 30))
+	gradTexto.Parent = etiqueta
+
+	local escala = Instance.new("UIScale")
+	escala.Parent = b
+	local function a(valor)
+		TweenService:Create(escala, TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = valor }):Play()
+	end
+	b.MouseEnter:Connect(function() a(1.08) end)
+	b.MouseLeave:Connect(function() a(1) end)
+	b.MouseButton1Down:Connect(function() a(0.92) end)
+	b.MouseButton1Up:Connect(function() a(1.08) end)
+
+	b.Parent = parent
+	return b
+end
+
+-- Pop de un GuiObject (contador de dinero que cambia, etc.).
+function MJ.popGui(gui)
+	local escala = gui:FindFirstChildOfClass("UIScale")
+	if not escala then
+		escala = Instance.new("UIScale")
+		escala.Parent = gui
+	end
+	escala.Scale = 1.25
+	TweenService:Create(escala, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+end
+
+-- Bucle del cliente que hace girar lo marcado con MJ.marcarGiro. Llamar una vez desde un LocalScript.
+function MJ.iniciarGirosCliente()
+	local bases = {}
+	local angulos = {}
+	RunService.RenderStepped:Connect(function(dt)
+		for _, x in ipairs(CollectionService:GetTagged(MJ.ETIQUETA_GIRO)) do
+			if x:IsDescendantOf(workspace) then
+				if not bases[x] then
+					bases[x] = x:IsA("Model") and x:GetPivot() or x.CFrame
+					angulos[x] = 0
+				end
+				angulos[x] = angulos[x] + dt * (x:GetAttribute("VelocidadGiro") or 0.15) * math.pi * 2
+				local cf = bases[x] * CFrame.Angles(0, angulos[x], 0)
+				if x:IsA("Model") then x:PivotTo(cf) else x.CFrame = cf end
+			end
+		end
+	end)
+end
+
+return MJ
+]]></ProtectedString></Properties></Item>
+<Item class="ModuleScript" referent="RBX2"><Properties><string name="Name">Mascotas</string><ProtectedString name="Source"><![CDATA[--[[
+	Mascotas: skins de animales cabezones y coloridos, más el catálogo de especies.
+
+	Dónde va: ModuleScript en ReplicatedStorage, con el nombre "Mascotas" (junto a "ModeloJugoso").
+	Uso:      local Mascotas = require(game.ReplicatedStorage.Mascotas)
+	          local modelo, cabeza, zona = Mascotas.construir("zorro", Vector3.new(0, 5, 0))
+
+	Todas miran hacia -Z (el "delante" de Roblox). Cada skin sigue la misma receta:
+	cuerpo + cabeza enorme + ojos con brillo + mofletes + 1-2 rasgos exagerados (cresta,
+	orejas, cola, cuernos) que hacen reconocible la silueta.
+]]
+
+local MJ = require(script.Parent:WaitForChild("ModeloJugoso"))
+
+local Mascotas = {}
+
+Mascotas.RAREZAS = {
+	comun = { nombre = "Común", color = MJ.Rareza.Comun, chispas = 0 },
+	raro = { nombre = "Raro", color = MJ.Rareza.Raro, chispas = 0 },
+	epico = { nombre = "Épico", color = MJ.Rareza.Epico, chispas = 4 },
+	legendario = { nombre = "Legendario", color = MJ.Rareza.Legendario, chispas = 10 },
+	mitico = { nombre = "Mítico", color = MJ.Rareza.Mitico, chispas = 16 },
+}
+
+-- Catálogo compartido por servidor y cliente (precios, recompensas, orden en el índice).
+Mascotas.ESPECIES = {
+	{ id = "pollito", nombre = "Pollito", rareza = "comun", precio = 0, recompensa = 5 },
+	{ id = "cerdito", nombre = "Cerdito", rareza = "raro", precio = 60, recompensa = 15 },
+	{ id = "zorro", nombre = "Zorro", rareza = "epico", precio = 300, recompensa = 40 },
+	{ id = "dragoncito", nombre = "Dragoncito", rareza = "legendario", precio = 1200, recompensa = 120 },
+}
+
+Mascotas.MEJORAS = {
+	{ id = "auto", nombre = "Lanzador automático", precio = 150, texto = "Lanza una fruta sola cada 1,5 s." },
+	{ id = "dorada", nombre = "Fruta dorada", precio = 800, texto = "Todas las recompensas ×2." },
+}
+
+function Mascotas.especie(id)
+	for _, e in ipairs(Mascotas.ESPECIES) do
+		if e.id == id then return e end
+	end
+	return nil
+end
+
+local P, E, C, W = MJ.parte, MJ.elipsoide, MJ.cilindro, MJ.cuna
+local function bola(m, nombre, diam, color, cf, extra)
+	local props = { Name = nombre, Shape = Enum.PartType.Ball, Size = Vector3.new(diam, diam, diam), Color = color, CFrame = cf, Parent = m }
+	if extra then for k, v in pairs(extra) do props[k] = v end end
+	return P(props)
+end
+
+local constructores = {}
+
+function constructores.pollito(m, cf)
+	local b, a = Color3.fromRGB(255, 220, 70), Color3.fromRGB(255, 130, 40)
+	local cuerpo = bola(m, "Cuerpo", 3, b, cf)
+	bola(m, "Tripa", 2.2, MJ.aclarar(b, 0.55), cf * CFrame.new(0, -0.2, -0.6))
+	local cc = cf * CFrame.new(0, 2.25, -0.3)
+	local cabeza = bola(m, "Cabeza", 2.85, b, cc)
+	local ojos = { MJ.ojo(m, cc * CFrame.new(-0.58, 0.12, -1.05), 0.84), MJ.ojo(m, cc * CFrame.new(0.58, 0.12, -1.05), 0.84) }
+	MJ.mofletes(m, cc, 0.95, 0.6, -1.12)
+	P({ Name = "Pico", Size = Vector3.new(0.7, 0.35, 0.6), Color = a, CFrame = cc * CFrame.new(0, -0.32, -1.45), Parent = m })
+	for i, t in ipairs({ 0.5, 0.68, 0.5 }) do
+		bola(m, "Cresta", t, Color3.fromRGB(255, 70, 80), cc * CFrame.new(0, 1.38, (i - 2) * 0.42))
+	end
+	for _, s in ipairs({ -1, 1 }) do
+		E({ Name = "Ala", Size = Vector3.new(0.9, 1.5, 1.6), Color = MJ.oscurecer(b, 0.06), CFrame = cf * CFrame.new(s * 1.45, 0.1, 0.1) * CFrame.Angles(0, 0, s * 0.35), Parent = m })
+		C({ Name = "Pata", Color = a }, 0.64, 0.45, (cf * CFrame.new(s * 0.6, -1.5, -0.25)).Position).Parent = m
+	end
+	return cuerpo, cabeza, ojos
+end
+
+function constructores.cerdito(m, cf)
+	local b, o = Color3.fromRGB(255, 170, 192), Color3.fromRGB(245, 125, 159)
+	local cuerpo = E({ Name = "Cuerpo", Size = Vector3.new(3.5, 3, 3.8), Color = b, CFrame = cf, Parent = m })
+	local cc = cf * CFrame.new(0, 1.55, -1.25)
+	local cabeza = bola(m, "Cabeza", 2.9, b, cc)
+	P({ Name = "Hocico", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.5, 1.24, 1.24), Color = MJ.aclarar(o, 0.25),
+		CFrame = cc * CFrame.new(0, -0.3, -1.38) * CFrame.Angles(0, math.rad(90), 0), Parent = m })
+	for _, s in ipairs({ -1, 1 }) do
+		bola(m, "Nariz", 0.22, Color3.fromRGB(138, 45, 76), cc * CFrame.new(s * 0.2, -0.3, -1.64))
+		W({ Name = "Oreja", Size = Vector3.new(0.3, 0.9, 0.8), Color = o, CFrame = cc * CFrame.new(s * 0.85, 1.2, 0.1) * CFrame.Angles(0, math.rad(90), s * -0.45), Parent = m })
+	end
+	local ojos = { MJ.ojo(m, cc * CFrame.new(-0.55, 0.28, -1.08), 0.76), MJ.ojo(m, cc * CFrame.new(0.55, 0.28, -1.08), 0.76) }
+	MJ.mofletes(m, cc, 1.0, 0.6, -1.08)
+	for _, sx in ipairs({ -1, 1 }) do
+		for _, sz in ipairs({ -1, 1 }) do
+			C({ Name = "Pata", Color = o }, 0.84, 0.6, (cf * CFrame.new(sx * 0.85, -1.35, sz * 0.9)).Position).Parent = m
+		end
+	end
+	bola(m, "Cola", 0.55, o, cf * CFrame.new(0, 0.4, 1.95))
+	return cuerpo, cabeza, ojos
+end
+
+function constructores.zorro(m, cf)
+	local b, bl, os = Color3.fromRGB(255, 138, 50), Color3.fromRGB(255, 244, 230), Color3.fromRGB(90, 42, 20)
+	local cuerpo = E({ Name = "Cuerpo", Size = Vector3.new(2.8, 2.7, 3.4), Color = b, CFrame = cf, Parent = m })
+	E({ Name = "Pecho", Size = Vector3.new(2, 2.1, 1.6), Color = bl, CFrame = cf * CFrame.new(0, 0.05, -0.95), Parent = m })
+	local cc = cf * CFrame.new(0, 1.95, -0.85)
+	local cabeza = bola(m, "Cabeza", 2.76, b, cc)
+	E({ Name = "Hocico", Size = Vector3.new(1.5, 1.1, 1.5), Color = bl, CFrame = cc * CFrame.new(0, -0.45, -0.95), Parent = m })
+	bola(m, "Nariz", 0.4, MJ.Paleta.Pupila, cc * CFrame.new(0, -0.25, -1.68))
+	for _, s in ipairs({ -1, 1 }) do
+		local oreja = cc * CFrame.new(s * 0.78, 1.25, 0.05) * CFrame.Angles(0, math.rad(90), s * -0.28)
+		W({ Name = "Oreja", Size = Vector3.new(0.4, 1.4, 1.1), Color = b, CFrame = oreja, Parent = m })
+		W({ Name = "PuntaOreja", Size = Vector3.new(0.42, 0.55, 0.45), Color = os, CFrame = oreja * CFrame.new(0, 0.45, 0.32), Parent = m })
+	end
+	local ojos = { MJ.ojo(m, cc * CFrame.new(-0.55, 0.22, -1.05), 0.76), MJ.ojo(m, cc * CFrame.new(0.55, 0.22, -1.05), 0.76) }
+	MJ.mofletes(m, cc, 0.95, 0.52, -1.1)
+	for _, sx in ipairs({ -1, 1 }) do
+		for _, sz in ipairs({ -1, 1 }) do
+			C({ Name = "Pata", Color = os }, 0.68, 0.55, (cf * CFrame.new(sx * 0.7, -1.3, sz * 0.85)).Position).Parent = m
+		end
+	end
+	-- La cola enorme y esponjosa es el rasgo que lo hace reconocible.
+	local cola = cf * CFrame.new(0, 0.9, 1.9) * CFrame.Angles(math.rad(-40), 0, 0)
+	E({ Name = "Cola", Size = Vector3.new(1.5, 1.5, 3), Color = b, CFrame = cola * CFrame.new(0, 0, 0.6), Parent = m })
+	bola(m, "PuntaCola", 1.15, bl, cola * CFrame.new(0, 0, 2.05))
+	return cuerpo, cabeza, ojos
+end
+
+function constructores.dragoncito(m, cf)
+	local b, v, oro, ala = Color3.fromRGB(185, 140, 255), Color3.fromRGB(255, 231, 163), MJ.Paleta.Oro, Color3.fromRGB(255, 122, 217)
+	local cuerpo = E({ Name = "Cuerpo", Size = Vector3.new(3, 3, 3.4), Color = b, CFrame = cf, Parent = m })
+	E({ Name = "Tripa", Size = Vector3.new(2.1, 2.3, 1.8), Color = v, CFrame = cf * CFrame.new(0, -0.1, -0.75), Parent = m })
+	local cc = cf * CFrame.new(0, 2.15, -0.7)
+	local cabeza = bola(m, "Cabeza", 2.9, b, cc)
+	E({ Name = "Hocico", Size = Vector3.new(1.7, 1.2, 1.5), Color = MJ.aclarar(b, 0.3), CFrame = cc * CFrame.new(0, -0.4, -1.0), Parent = m })
+	for _, s in ipairs({ -1, 1 }) do
+		bola(m, "Nariz", 0.2, Color3.fromRGB(74, 42, 122), cc * CFrame.new(s * 0.25, -0.25, -1.68))
+		W({ Name = "Cuerno", Size = Vector3.new(0.35, 1, 0.6), Color = oro, Material = Enum.Material.Neon,
+			CFrame = cc * CFrame.new(s * 0.6, 1.4, 0.3) * CFrame.Angles(0, math.rad(180), s * -0.3), Parent = m })
+		E({ Name = "Ala", Size = Vector3.new(2.6, 1.9, 0.3), Color = ala, Transparency = 0.1,
+			CFrame = cf * CFrame.new(s * 2.2, 1.3, 0.6) * CFrame.Angles(0, s * -0.4, s * 0.45), Parent = m })
+		C({ Name = "Pata", Color = MJ.oscurecer(b, 0.15) }, 0.76, 0.5, (cf * CFrame.new(s * 0.7, -1.45, -0.3)).Position).Parent = m
+	end
+	local ojos = { MJ.ojo(m, cc * CFrame.new(-0.56, 0.18, -1.08), 0.84), MJ.ojo(m, cc * CFrame.new(0.56, 0.18, -1.08), 0.84) }
+	MJ.mofletes(m, cc, 1.0, 0.6, -1.1)
+	for i = 0, 2 do
+		W({ Name = "Pua", Size = Vector3.new(0.3, 0.7, 0.8), Color = oro,
+			CFrame = cf * CFrame.new(0, 1.7 - i * 0.55, 1.2 + i * 0.35) * CFrame.Angles(math.rad(-25 - i * 15), 0, 0), Parent = m })
+	end
+	W({ Name = "Cola", Size = Vector3.new(0.9, 1, 2.6), Color = b, CFrame = cf * CFrame.new(0, -0.8, 2.4) * CFrame.Angles(0, math.rad(180), 0), Parent = m })
+	return cuerpo, cabeza, ojos
+end
+
+-- Construye la skin en "origen" (centro del cuerpo). Devuelve modelo, cabeza y zona para detectar comida.
+function Mascotas.construir(id, origen, giroY)
+	local constructor = constructores[id]
+	assert(constructor, "No hay skin para " .. tostring(id))
+	local m = Instance.new("Model")
+	m.Name = id
+	local cf = CFrame.new(origen) * CFrame.Angles(0, giroY or 0, 0)
+	local cuerpo, cabeza, ojos = constructor(m, cf)
+	-- Zona invisible y generosa: acertar debe ser fácil.
+	local zona = P({ Name = "ZonaComer", Size = Vector3.new(6, 7, 6), Transparency = 1, CFrame = cf * CFrame.new(0, 1, 0), Parent = m })
+	MJ.soldar(m, cuerpo)
+	m:SetAttribute("Especie", id)
+	return m, cabeza, zona, ojos
+end
+
+-- Parpadeo: cada pocos segundos el ojo se "cierra" (el blanco toma el color de la piel). Corre en su propio hilo.
+function Mascotas.parpadear(ojos, colorPiel)
+	task.spawn(function()
+		while ojos[1] and ojos[1].Parent do
+			task.wait(2 + math.random() * 3.5)
+			for _, o in ipairs(ojos) do
+				o.Blanco.Color = colorPiel
+				o.Pupila.Transparency = 1
+				o.Brillo.Transparency = 1
+			end
+			task.wait(0.12)
+			for _, o in ipairs(ojos) do
+				if o.Parent then
+					o.Blanco.Color = MJ.Paleta.Blanco
+					o.Pupila.Transparency = 0
+					o.Brillo.Transparency = 0
+				end
+			end
+		end
+	end)
+end
+
+return Mascotas
+]]></ProtectedString></Properties></Item>
+<Item class="ModuleScript" referent="RBX3"><Properties><string name="Name">Escenario</string><ProtectedString name="Source"><![CDATA[--[[
+	Escenario: el mundo de bloques estilo simulador.
+	Terrazas con studs y tierra pixelada, biomas al fondo, árboles de cubos, caminos,
+	vallas, santuario de cristal, máquina de hielo con cartel de evento, puesto de vender,
+	pedestales con anillo de rareza y cesto de fruta.
+
+	Dónde va: ModuleScript en ReplicatedStorage, con el nombre "Escenario" (junto a "ModeloJugoso").
+	Todo se construye con Parts ancladas; las texturas de studs/tierra se aplican si están configuradas.
+]]
+
+local MJ = require(script.Parent:WaitForChild("ModeloJugoso"))
+
+local Escenario = {}
+
+Escenario.BIOMAS = {
+	pasto = { arriba = Color3.fromRGB(99, 217, 58), tierra = Color3.fromRGB(142, 86, 49) },
+	desierto = { arriba = Color3.fromRGB(246, 220, 146), tierra = Color3.fromRGB(220, 171, 96) },
+	mesa = { arriba = Color3.fromRGB(127, 207, 69), tierra = Color3.fromRGB(216, 112, 60) },
+	nieve = { arriba = Color3.fromRGB(255, 255, 255), tierra = Color3.fromRGB(138, 106, 84) },
+}
+
+local P = MJ.parte
+local azar = Random.new(20261129)
+local function ruido(a, b)
+	local v = math.sin(a * 12.9898 + b * 78.233) * 43758.5453
+	return v - math.floor(v)
+end
+
+local function modelo(nombre, padre)
+	local m = Instance.new("Model")
+	m.Name = nombre
+	m.Parent = padre
+	return m
+end
+
+------------------------------------------------------------------------------- suelo y caminos
+
+-- Suelo grande de césped con studs a cuadros (la textura ya trae el tablero 2×2).
+function Escenario.suelo(padre, tam)
+	tam = tam or 1000
+	local s = P({ Name = "Suelo", Size = Vector3.new(tam, 2, tam), Color = MJ.Paleta.Cesped,
+		CFrame = CFrame.new(0, -1, 0), Parent = padre })
+	MJ.studs(s)
+	return s
+end
+
+-- Camino naranja a cuadros entre dos esquinas (x0,z0)-(x1,z1).
+function Escenario.camino(padre, x0, z0, x1, z1)
+	local c = P({ Name = "Camino", Size = Vector3.new(math.abs(x1 - x0), 0.2, math.abs(z1 - z0)), Color = MJ.Paleta.Camino,
+		CanCollide = false, CFrame = CFrame.new((x0 + x1) / 2, 0.1, (z0 + z1) / 2), Parent = padre })
+	MJ.studs(c)
+	return c
+end
+
+function Escenario.valla(padre, desde, hasta, color)
+	color = color or MJ.Paleta.MaderaOscura
+	local m = modelo("Valla", padre)
+	local dir = hasta - desde
+	local n = math.max(1, math.floor(dir.Magnitude / 2.5))
+	for i = 0, n do
+		local p = desde + dir * (i / n)
+		P({ Name = "Poste", Size = Vector3.new(0.5, 1.8, 0.5), Color = color, CFrame = CFrame.new(p + Vector3.new(0, 0.9, 0)), Parent = m })
+	end
+	local mitad = desde + dir / 2
+	local orient = CFrame.lookAt(mitad, hasta)
+	for _, y in ipairs({ 0.7, 1.35 }) do
+		P({ Name = "Travesano", Size = Vector3.new(0.3, 0.35, dir.Magnitude), Color = MJ.aclarar(color, 0.2),
+			CFrame = orient + Vector3.new(0, y, 0), Parent = m })
+	end
+	return m
+end
+
+------------------------------------------------------------------------------- vegetación
+
+function Escenario.arbol(padre, pos, escala)
+	local t = escala or 1
+	local m = modelo("Arbol", padre)
+	P({ Name = "Tronco", Size = Vector3.new(1.6, 5, 1.6) * t, Color = MJ.Paleta.MaderaOscura, CFrame = CFrame.new(pos + Vector3.new(0, 2.5 * t, 0)), Parent = m })
+	local hojas = {
+		{ Vector3.new(0, 6, 0), Vector3.new(6.5, 3.2, 6.5), Color3.fromRGB(82, 201, 47) },
+		{ Vector3.new(0.6, 8.2, 0.4), Vector3.new(4.2, 2.2, 4.2), Color3.fromRGB(100, 217, 59) },
+		{ Vector3.new(-2.2, 5, -2), Vector3.new(2.4, 2, 2.4), Color3.fromRGB(70, 184, 40) },
+	}
+	for _, h in ipairs(hojas) do
+		local p = P({ Name = "Hojas", Size = h[2] * t, Color = h[3], CFrame = CFrame.new(pos + h[1] * t), Parent = m })
+		MJ.studs(p, { Enum.NormalId.Top, Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right }, 4)
+	end
+	return m
+end
+
+function Escenario.cactus(padre, pos)
+	local m = modelo("Cactus", padre)
+	local verde = Color3.fromRGB(76, 175, 58)
+	local piezas = {
+		{ Vector3.new(0, 3, 0), Vector3.new(1.6, 6, 1.6) },
+		{ Vector3.new(1.4, 3.2, 0), Vector3.new(1.4, 1, 1) }, { Vector3.new(2, 4.4, 0), Vector3.new(1, 2.6, 1) },
+		{ Vector3.new(-1.3, 2.4, 0), Vector3.new(1.2, 1, 1) }, { Vector3.new(-1.8, 3.3, 0), Vector3.new(1, 2, 1) },
+	}
+	for _, x in ipairs(piezas) do
+		local p = P({ Name = "Cactus", Size = x[2], Color = verde, CFrame = CFrame.new(pos + x[1]), Parent = m })
+		MJ.studs(p)
+	end
+	return m
+end
+
+function Escenario.acacia(padre, pos)
+	local m = modelo("Acacia", padre)
+	P({ Name = "Tronco", Size = Vector3.new(1, 7, 1), Color = Color3.fromRGB(154, 106, 60), CFrame = CFrame.new(pos + Vector3.new(0, 3.5, 0)), Parent = m })
+	local a = P({ Name = "Copa", Size = Vector3.new(8, 1.3, 7), Color = Color3.fromRGB(109, 193, 58), CFrame = CFrame.new(pos + Vector3.new(1.5, 7.4, 0)), Parent = m })
+	local b = P({ Name = "Copa", Size = Vector3.new(5, 1, 4.5), Color = Color3.fromRGB(127, 212, 71), CFrame = CFrame.new(pos + Vector3.new(2, 8.4, -0.5)), Parent = m })
+	MJ.studs(a) MJ.studs(b)
+	return m
+end
+
+function Escenario.pino(padre, pos)
+	local m = modelo("Pino", padre)
+	P({ Name = "Tronco", Size = Vector3.new(1.2, 3, 1.2), Color = Color3.fromRGB(107, 74, 48), CFrame = CFrame.new(pos + Vector3.new(0, 1.5, 0)), Parent = m })
+	for _, n in ipairs({ { 6, 3.5 }, { 4.6, 5.5 }, { 3.2, 7.5 }, { 1.8, 9.2 } }) do
+		P({ Name = "Ramas", Size = Vector3.new(n[1], 2, n[1]), Color = Color3.fromRGB(47, 143, 74), CFrame = CFrame.new(pos + Vector3.new(0, n[2], 0)), Parent = m })
+		local nieve = P({ Name = "Nieve", Size = Vector3.new(n[1] * 0.86, 0.4, n[1] * 0.86), Color = MJ.Paleta.Blanco, CFrame = CFrame.new(pos + Vector3.new(0, n[2] + 1.15, 0)), Parent = m })
+		MJ.studs(nieve)
+	end
+	return m
+end
+
+------------------------------------------------------------------------------- terrazas
+
+-- Columnas escalonadas alrededor de una zona de juego plana. El borde de césped sobresale un poco
+-- por arriba (la "pestaña"), que es lo que da el look de bloque de juguete.
+-- opciones: zona = {xMin, xMax, zMax} (zona plana), alejarZ = hacia dónde suben (+1 = hacia +Z),
+--           radio = hasta dónde construir, paso = ancho de columna.
+function Escenario.terrazas(padre, opciones)
+	opciones = opciones or {}
+	local paso = opciones.paso or 8
+	local xMin, xMax, zIni = opciones.xMin or -30, opciones.xMax or 66, opciones.zIni or 18
+	local radio = opciones.radio or 200
+	local carpeta = Instance.new("Folder")
+	carpeta.Name = "Terrazas"
+	carpeta.Parent = padre
+	local cuenta = 0
+
+	local function nivel(x, z)
+		local dx = math.max(xMin - x, x - xMax, 0)
+		local dz = math.max(z - zIni, 0)
+		if (dx == 0 and dz == 0) or z < -70 then return 0, 0 end
+		local d = math.sqrt(dx * dx + dz * dz)
+		return math.min(13, math.floor(d / 8.5) + 1 + (ruido(x, z) > 0.78 and 1 or 0)), d
+	end
+	local function bioma(x, z, d)
+		local dd = d + ruido(x * 0.3, z * 0.3) * 10
+		if dd < 36 then return "pasto" end
+		local xx = x + (ruido(z, x) - 0.5) * 30
+		if xx < -20 then return "desierto" end
+		if xx > 55 then return "nieve" end
+		return "mesa"
+	end
+
+	for x = -170, 200, paso do
+		for z = -70, 200, paso do
+			local h, d = nivel(x, z)
+			if h > 0 and math.sqrt((x - 10) ^ 2 + (z - 30) ^ 2) < radio then
+				local b = Escenario.BIOMAS[bioma(x, z, d)]
+				local alto = h * 4
+				local tono = 0.94 + ruido(x, z) * 0.06
+				local tierra = Color3.new(b.tierra.R * tono, b.tierra.G * tono, b.tierra.B * tono)
+				local col = P({ Name = "Columna", Size = Vector3.new(paso, alto - 1, paso), Color = tierra,
+					CFrame = CFrame.new(x, (alto - 1) / 2, z), Parent = carpeta })
+				MJ.lateralesTierra(col)
+				local tapa = P({ Name = "Tapa", Size = Vector3.new(paso + 0.3, 1.4, paso + 0.3), Color = b.arriba,
+					CFrame = CFrame.new(x, alto - 0.5, z), Parent = carpeta })
+				MJ.studs(tapa)
+
+				local r = ruido(x * 1.7, z * 2.3)
+				if r < 0.22 then
+					local pos = Vector3.new(x + (ruido(x, 9) - 0.5) * 3, alto + 0.2, z + (ruido(9, z) - 0.5) * 3)
+					local nombre = bioma(x, z, d)
+					if nombre == "pasto" then Escenario.arbol(carpeta, pos, 0.9 + ruido(z, x) * 0.5)
+					elseif nombre == "desierto" then Escenario.cactus(carpeta, pos)
+					elseif nombre == "mesa" then Escenario.acacia(carpeta, pos)
+					else Escenario.pino(carpeta, pos) end
+				end
+
+				cuenta = cuenta + 1
+				if cuenta % 120 == 0 then task.wait() end -- no bloquear el arranque del servidor
+			end
+		end
+	end
+	return carpeta
+end
+
+------------------------------------------------------------------------------- santuario de cristal
+
+-- Montón de bloques de piedra, hielo y oro, cristales hacia fuera, corona de cuchillas doradas,
+-- anillos de neón que giran y un vórtice morado encima. Es el "imán visual" del mapa.
+function Escenario.santuario(padre, centro)
+	local m = modelo("SantuarioCristal", padre)
+	local piedras = { Color3.fromRGB(143, 151, 165), Color3.fromRGB(169, 177, 189), Color3.fromRGB(116, 124, 138) }
+
+	for capa = 0, 7 do
+		local n = math.floor(22 - capa * 2.4)
+		local radio = 11 - capa * 1.25
+		for k = 1, n do
+			local a = azar:NextNumber() * math.pi * 2
+			local r = math.sqrt(azar:NextNumber()) * radio
+			local t = 2.2 + azar:NextNumber() * 2.4
+			local tipo = azar:NextNumber()
+			local color, material = piedras[k % 3 + 1], Enum.Material.SmoothPlastic
+			if tipo > 0.85 then color = MJ.Paleta.Oro
+			elseif tipo > 0.55 then color, material = Color3.fromRGB(159, 220, 255), Enum.Material.Ice end
+			local p = P({ Name = "Bloque", Size = Vector3.new(t, t, t), Color = color, Material = material,
+				CFrame = CFrame.new(centro + Vector3.new(math.cos(a) * r, capa * 2 + t / 2, math.sin(a) * r))
+					* CFrame.Angles(azar:NextNumber() * 0.5, azar:NextNumber() * 3, azar:NextNumber() * 0.5), Parent = m })
+			MJ.studs(p, nil, 4)
+		end
+	end
+
+	-- Cristales: vidrio azul con núcleo de neón, apuntando hacia fuera.
+	for k = 1, 40 do
+		local a = azar:NextNumber() * math.pi * 2
+		local alto = azar:NextNumber() * 14
+		local r = math.max(1, 10 - alto * 0.6) * (0.6 + azar:NextNumber() * 0.5)
+		local pos = centro + Vector3.new(math.cos(a) * r, alto + 1.5, math.sin(a) * r)
+		local dir = Vector3.new(math.cos(a) * r, alto * 0.6 + 6, math.sin(a) * r).Unit
+		local largo = 3 + azar:NextNumber() * 5
+		local cf = CFrame.lookAt(pos, pos + dir) * CFrame.Angles(-math.pi / 2, 0, 0) * CFrame.Angles(0, math.rad(45), 0)
+		P({ Name = "Cristal", Size = Vector3.new(1.3, largo, 1.3), Color = Color3.fromRGB(127, 208, 255), Material = Enum.Material.Glass,
+			Transparency = 0.25, CastShadow = false, CanCollide = false, CFrame = cf + dir * (largo / 2), Parent = m })
+		P({ Name = "Nucleo", Size = Vector3.new(0.45, largo * 0.85, 0.45), Color = Color3.fromRGB(205, 242, 255), Material = Enum.Material.Neon,
+			CastShadow = false, CanCollide = false, CFrame = cf + dir * (largo / 2), Parent = m })
+	end
+
+	-- Corona de cuchillas doradas.
+	for k = 0, 15 do
+		local a = k / 16 * math.pi * 2
+		local inclina = 0.5 + azar:NextNumber() * 0.5
+		local largo = 9 + azar:NextNumber() * 8
+		local dir = Vector3.new(math.cos(a) * math.sin(inclina), math.cos(inclina), math.sin(a) * math.sin(inclina))
+		local base = centro + Vector3.new(math.cos(a) * 5, 13, math.sin(a) * 5)
+		local cf = CFrame.lookAt(base, base + dir) * CFrame.Angles(-math.pi / 2, 0, 0)
+		P({ Name = "Cuchilla", Size = Vector3.new(2.2, largo, 0.5), Color = (k % 3 == 0) and Color3.fromRGB(159, 220, 255) or Color3.fromRGB(255, 211, 77),
+			Material = (k % 2 == 0) and Enum.Material.Neon or Enum.Material.SmoothPlastic, CastShadow = false, CanCollide = false,
+			CFrame = cf + dir * (largo / 2), Parent = m })
+	end
+
+	-- Anillos verdes de neón que giran (los gira el cliente).
+	for i, datos in ipairs({ { 8.5, 3.5, 0.15 }, { 11.5, 7, -0.22 }, { 9.5, 11, 0.3 }, { 13.5, 2, -0.08 } }) do
+		local anillo = MJ.anilloNeon(m, centro + Vector3.new(0, datos[2], 0), datos[1], 0.6,
+			(i % 2 == 0) and Color3.fromRGB(198, 255, 74) or Color3.fromRGB(141, 255, 60), 32)
+		anillo:PivotTo(anillo:GetPivot() * CFrame.Angles(datos[3], 0, datos[3] * 0.6))
+		MJ.marcarGiro(anillo, (i % 2 == 0 and -1 or 1) * (0.06 + i * 0.02))
+	end
+
+	-- Vórtice: esfera de ForceField (brillo animado) + núcleo de neón + partículas que giran.
+	local cv = centro + Vector3.new(-2, 24, 4)
+	P({ Name = "Vortice", Shape = Enum.PartType.Ball, Size = Vector3.new(26, 26, 26), Color = Color3.fromRGB(160, 110, 255),
+		Material = Enum.Material.ForceField, CanCollide = false, CastShadow = false, CFrame = CFrame.new(cv), Parent = m })
+	local nucleo = P({ Name = "NucleoVortice", Shape = Enum.PartType.Ball, Size = Vector3.new(8, 8, 8), Color = Color3.fromRGB(240, 225, 255),
+		Material = Enum.Material.Neon, Transparency = 0.3, CanCollide = false, CastShadow = false, CFrame = CFrame.new(cv), Parent = m })
+	local remolino = Instance.new("ParticleEmitter")
+	remolino.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	remolino.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(160, 110, 255))
+	remolino.LightEmission = 1
+	remolino.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 7), NumberSequenceKeypoint.new(1, 0) })
+	remolino.Lifetime = NumberRange.new(1.2, 2)
+	remolino.Rate = 40
+	remolino.Speed = NumberRange.new(4, 9)
+	remolino.SpreadAngle = Vector2.new(180, 180)
+	remolino.RotSpeed = NumberRange.new(-240, 240)
+	remolino.Parent = nucleo
+	local luz1 = Instance.new("PointLight") luz1.Color = Color3.fromRGB(127, 216, 255) luz1.Range = 40 luz1.Brightness = 2 luz1.Parent = nucleo
+	-- Chispas por todo el volumen del montón (el emisor va en la Part para usar su forma de caja).
+	local emisor = P({ Name = "Emisor", Size = Vector3.new(20, 14, 20), Transparency = 1, CanCollide = false, CanQuery = false,
+		CFrame = CFrame.new(centro + Vector3.new(0, 7, 0)), Parent = m })
+	local chispasMonton = MJ.aura(emisor, Color3.fromRGB(200, 240, 255), 25)
+	chispasMonton.Shape = Enum.ParticleEmitterShape.Box
+	chispasMonton.Parent = emisor
+
+	local letrero = P({ Name = "Letrero", Size = Vector3.new(1, 1, 1), Transparency = 1, CanCollide = false,
+		CFrame = CFrame.new(centro + Vector3.new(0, 1, -14)), Parent = m })
+	MJ.cartel(letrero, { { "Santuario", Color3.fromRGB(159, 232, 255) }, { "de cristal", MJ.Paleta.Blanco } }, 9, 3)
+	return m
+end
+
+------------------------------------------------------------------------------- máquina de hielo y cartel del evento
+
+-- Devuelve el modelo y una función para actualizar el cartel: actualizar("EVENTO", "PRÓXIMA NEVADA EN 0:20").
+function Escenario.maquinaHielo(padre, pos)
+	local m = modelo("MaquinaHielo", padre)
+	local blanco, azul = Color3.fromRGB(234, 246, 255), Color3.fromRGB(63, 169, 255)
+	MJ.cilindro({ Name = "Base", Color = blanco, Parent = m }, 7.2, 1.4, pos + Vector3.new(0, 0.7, 0)).Parent = m
+	MJ.cilindro({ Name = "Aro", Color = azul, Parent = m }, 7.4, 0.35, pos + Vector3.new(0, 1.55, 0)).Parent = m
+	local nucleo = MJ.cilindro({ Name = "Nucleo", Color = Color3.fromRGB(159, 230, 255), Material = Enum.Material.Neon }, 2.6, 4.4, pos + Vector3.new(0, 4, 0))
+	nucleo.Parent = m
+	local vidrio = MJ.cilindro({ Name = "Vidrio", Color = Color3.fromRGB(191, 234, 255), Material = Enum.Material.Glass, Transparency = 0.5, CastShadow = false }, 6, 4.6, pos + Vector3.new(0, 4, 0))
+	vidrio.Parent = m
+	MJ.cilindro({ Name = "Tapa", Color = blanco }, 6.8, 0.9, pos + Vector3.new(0, 6.6, 0)).Parent = m
+	MJ.cilindro({ Name = "AroTapa", Color = azul }, 7, 0.3, pos + Vector3.new(0, 7.1, 0)).Parent = m
+	MJ.elipsoide({ Name = "Cupula", Size = Vector3.new(6, 2.8, 6), Color = blanco, CFrame = CFrame.new(pos + Vector3.new(0, 7.2, 0)), Parent = m })
+	local luz = Instance.new("PointLight") luz.Color = Color3.fromRGB(127, 216, 255) luz.Range = 16 luz.Brightness = 1.5 luz.Parent = nucleo
+
+	-- Copo en el frontal (mirando a -Z).
+	local placa = P({ Name = "Placa", Size = Vector3.new(2.4, 2.4, 0.2), Color = azul, CFrame = CFrame.new(pos + Vector3.new(0, 1, -3.75)), Parent = m })
+	local sg = Instance.new("SurfaceGui") sg.Face = Enum.NormalId.Front sg.Parent = placa
+	local copo = Instance.new("TextLabel")
+	copo.BackgroundTransparency = 1 copo.Size = UDim2.fromScale(1, 1) copo.Text = "❄" copo.TextScaled = true copo.TextColor3 = MJ.Paleta.Blanco
+	copo.Parent = sg
+
+	-- Consola con pantalla y botones.
+	P({ Name = "Consola", Size = Vector3.new(3.4, 2.2, 2.4), Color = Color3.fromRGB(107, 119, 144), CFrame = CFrame.new(pos + Vector3.new(5.2, 1.1, -0.5)), Parent = m })
+	P({ Name = "Pantalla", Size = Vector3.new(2.6, 1.2, 0.1), Color = Color3.fromRGB(95, 240, 200), Material = Enum.Material.Neon, CFrame = CFrame.new(pos + Vector3.new(5.2, 1.6, -1.72)), Parent = m })
+	P({ Name = "BotonRojo", Size = Vector3.new(0.5, 0.3, 0.5), Color = Color3.fromRGB(255, 79, 94), CFrame = CFrame.new(pos + Vector3.new(4.3, 2.35, -0.6)), Parent = m })
+	P({ Name = "BotonAmarillo", Size = Vector3.new(0.5, 0.3, 0.5), Color = MJ.Paleta.Oro, CFrame = CFrame.new(pos + Vector3.new(5.3, 2.35, -0.6)), Parent = m })
+
+	-- Poste con cartel flotante.
+	local poste = P({ Name = "Poste", Size = Vector3.new(0.5, 5, 0.5), Color = MJ.Paleta.MaderaOscura, CFrame = CFrame.new(pos + Vector3.new(9, 2.5, 0)), Parent = m })
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromScale(11, 3.2)
+	bb.StudsOffset = Vector3.new(0, 4, 0)
+	bb.MaxDistance = 250
+	bb.Adornee = poste
+	local tituloMarco = Instance.new("Frame") tituloMarco.BackgroundTransparency = 1 tituloMarco.Size = UDim2.fromScale(1, 0.58) tituloMarco.Parent = bb
+	local titulo = MJ.textoGordo(tituloMarco, "EVENTO", Enum.Font.LuckiestGuy, Color3.fromRGB(111, 216, 255), 4)
+	local grad = Instance.new("UIGradient") grad.Rotation = 90
+	grad.Color = ColorSequence.new(Color3.fromRGB(200, 244, 255), Color3.fromRGB(47, 180, 255)) grad.Parent = titulo
+	local lineaMarco = Instance.new("Frame")
+	lineaMarco.BackgroundColor3 = MJ.Paleta.Contorno lineaMarco.BackgroundTransparency = 0.25
+	lineaMarco.Position = UDim2.fromScale(0.05, 0.62) lineaMarco.Size = UDim2.fromScale(0.9, 0.36) lineaMarco.Parent = bb
+	local esq = Instance.new("UICorner") esq.CornerRadius = UDim.new(0.3, 0) esq.Parent = lineaMarco
+	local linea = MJ.textoGordo(lineaMarco, "", Enum.Font.FredokaOne, MJ.Paleta.Blanco, 0)
+	bb.Parent = poste
+
+	local function actualizar(t, l, activo)
+		titulo.Text = t
+		linea.Text = l
+		grad.Color = activo and ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 220, 255))
+			or ColorSequence.new(Color3.fromRGB(200, 244, 255), Color3.fromRGB(47, 180, 255))
+	end
+	return m, actualizar
+end
+
+------------------------------------------------------------------------------- puesto de vender
+
+function Escenario.puestoVender(padre, pos)
+	local m = modelo("PuestoVender", padre)
+	local mostrador = P({ Name = "Mostrador", Size = Vector3.new(8, 2.4, 2.6), Color = MJ.Paleta.Madera, CFrame = CFrame.new(pos + Vector3.new(0, 1.2, -1.4)), Parent = m })
+	MJ.studs(mostrador, { Enum.NormalId.Front, Enum.NormalId.Top }, 4)
+	P({ Name = "Encimera", Size = Vector3.new(8.4, 0.3, 3), Color = Color3.fromRGB(227, 168, 101), CFrame = CFrame.new(pos + Vector3.new(0, 2.5, -1.4)), Parent = m })
+	for _, sx in ipairs({ -1, 1 }) do
+		for _, sz in ipairs({ -1, 1 }) do
+			P({ Name = "Poste", Size = Vector3.new(0.4, 5.6, 0.4), Color = MJ.Paleta.MaderaOscura, CFrame = CFrame.new(pos + Vector3.new(sx * 3.8, 2.8, sz * 1.4)), Parent = m })
+		end
+	end
+	-- Toldo a rayas rojas y blancas, inclinado hacia delante, con flecos.
+	for i = 0, 8 do
+		local color = (i % 2 == 0) and Color3.fromRGB(255, 61, 79) or MJ.Paleta.Blanco
+		P({ Name = "Toldo", Size = Vector3.new(1.05, 0.4, 4.6), Color = color,
+			CFrame = CFrame.new(pos + Vector3.new(-4.2 + i * 1.05, 5.9, -0.2)) * CFrame.Angles(math.rad(-16), 0, 0), Parent = m })
+		P({ Name = "Fleco", Size = Vector3.new(1.05, 0.6, 0.2), Color = color,
+			CFrame = CFrame.new(pos + Vector3.new(-4.2 + i * 1.05, 5.05, -2.55)), Parent = m })
+	end
+	local frutas = { Color3.fromRGB(255, 70, 80), Color3.fromRGB(255, 154, 40), Color3.fromRGB(142, 224, 74), Color3.fromRGB(180, 110, 255) }
+	for i, c in ipairs(frutas) do
+		local caja = P({ Name = "Caja", Size = Vector3.new(1, 1, 1), Color = c, CFrame = CFrame.new(pos + Vector3.new(-2.2 + i * 1.3, 3.15, -1.6)), Parent = m })
+		MJ.studs(caja, nil, 2)
+	end
+	local letrero = P({ Name = "Letrero", Size = Vector3.new(6.4, 1.6, 0.3), Color = MJ.Paleta.Blanco, CFrame = CFrame.new(pos + Vector3.new(0, 7.5, 0)), Parent = m })
+	local sg = Instance.new("SurfaceGui") sg.Face = Enum.NormalId.Front sg.Parent = letrero
+	local txt = MJ.textoGordo(sg, "VENDER", Enum.Font.LuckiestGuy, Color3.fromRGB(255, 61, 79), 0)
+	txt.Parent = sg
+	local clic = Instance.new("ClickDetector") clic.MaxActivationDistance = 80 clic.Parent = mostrador
+	return m, clic
+end
+
+------------------------------------------------------------------------------- pedestal y cesto
+
+-- Pedestal con aro de neón del color de la rareza, rombos que giran y silueta misteriosa
+-- (con precio) mientras el animal no está desbloqueado. Devuelve modelo y la silueta.
+function Escenario.pedestal(padre, pos, colorRareza, numRombos, nombre, precio)
+	local m = modelo("Pedestal", padre)
+	MJ.cilindro({ Name = "Base", Color = Color3.fromRGB(242, 242, 251) }, 6.2, 1.1, pos + Vector3.new(0, 0.55, 0)).Parent = m
+	MJ.cilindro({ Name = "Aro", Color = colorRareza, Material = Enum.Material.Neon }, 6.5, 0.15, pos + Vector3.new(0, 1.15, 0)).Parent = m
+	MJ.cilindro({ Name = "Halo", Color = colorRareza, Material = Enum.Material.Neon, Transparency = 0.75, CanCollide = false, CastShadow = false }, 9, 0.05, pos + Vector3.new(0, 0.05, 0)).Parent = m
+	if numRombos and numRombos > 0 then
+		local rombos = Instance.new("Model") rombos.Name = "Rombos"
+		local eje = P({ Name = "Eje", Size = Vector3.new(0.2, 0.2, 0.2), Transparency = 1, CanCollide = false, CFrame = CFrame.new(pos + Vector3.new(0, 1.6, 0)), Parent = rombos })
+		for k = 0, numRombos - 1 do
+			local a = k / numRombos * math.pi * 2
+			P({ Name = "Rombo", Size = Vector3.new(0.5, 0.5, 0.5), Color = MJ.aclarar(colorRareza, 0.35), Material = Enum.Material.Neon, CanCollide = false, CastShadow = false,
+				CFrame = CFrame.new(pos + Vector3.new(math.cos(a) * 3.4, 1.6, math.sin(a) * 3.4)) * CFrame.Angles(math.rad(45), 0, math.rad(45)), Parent = rombos })
+		end
+		rombos.PrimaryPart = eje
+		rombos.Parent = m
+		MJ.marcarGiro(rombos, 0.12)
+	end
+	local silueta = Instance.new("Model") silueta.Name = "Silueta"
+	local sombra = Color3.fromRGB(27, 29, 46)
+	local cuerpo = P({ Name = "Sombra", Shape = Enum.PartType.Ball, Size = Vector3.new(3, 3, 3), Color = sombra, Transparency = 0.45, CanCollide = false, CFrame = CFrame.new(pos + Vector3.new(0, 3.6, 0)), Parent = silueta })
+	P({ Name = "Sombra", Shape = Enum.PartType.Ball, Size = Vector3.new(2.8, 2.8, 2.8), Color = sombra, Transparency = 0.45, CanCollide = false, CFrame = CFrame.new(pos + Vector3.new(0, 5.8, -0.4)), Parent = silueta })
+	MJ.cartel(cuerpo, { { "?", MJ.Paleta.Blanco } }, 3, 2.2)
+	local ancla = P({ Name = "AnclaCartel", Size = Vector3.new(0.2, 0.2, 0.2), Transparency = 1, CanCollide = false, CFrame = CFrame.new(pos + Vector3.new(0, 7, 0)), Parent = silueta })
+	MJ.cartel(ancla, { { nombre or "???", Color3.fromRGB(195, 200, 220) }, { "$" .. tostring(precio or 0), MJ.Paleta.Oro } }, 7, 2)
+	silueta.Parent = m
+	return m, silueta
+end
+
+function Escenario.cesto(padre, pos)
+	local m = modelo("Cesto", padre)
+	local cuerpo = MJ.cilindro({ Name = "Cesto", Color = Color3.fromRGB(179, 115, 63), Material = Enum.Material.WoodPlanks }, 4, 1.8, pos + Vector3.new(0, 0.9, 0))
+	cuerpo.Parent = m
+	MJ.cilindro({ Name = "Borde", Color = Color3.fromRGB(138, 85, 48) }, 4.3, 0.25, pos + Vector3.new(0, 1.85, 0)).Parent = m
+	local colores = { Color3.fromRGB(255, 70, 80), Color3.fromRGB(255, 154, 40), Color3.fromRGB(142, 224, 74), Color3.fromRGB(180, 110, 255), Color3.fromRGB(255, 111, 174) }
+	for k = 0, 6 do
+		local a = k / 7 * math.pi * 2
+		P({ Name = "Fruta", Shape = Enum.PartType.Ball, Size = Vector3.new(1.1, 1.1, 1.1), Color = colores[k % #colores + 1], CanCollide = false,
+			CFrame = CFrame.new(pos + Vector3.new(math.cos(a) * 1.05, 2.15 + (k % 2) * 0.25, math.sin(a) * 1.05)), Parent = m })
+	end
+	local clic = Instance.new("ClickDetector") clic.MaxActivationDistance = 80 clic.Parent = cuerpo
+	return m, clic, cuerpo
+end
+
+return Escenario
+]]></ProtectedString></Properties></Item>
+</Item>
+<Item class="ServerScriptService" referent="RBX7"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX6"><Properties><string name="Name">MundoJugoso</string><ProtectedString name="Source"><![CDATA[--[[
+	Mundo de ejemplo: granja de animales en un mundo de bloques estilo simulador.
+
+	Dónde va: Script en ServerScriptService.
+	Necesita en ReplicatedStorage los ModuleScripts "ModeloJugoso", "Mascotas" y "Escenario".
+	La interfaz va aparte: hud-cliente.lua como LocalScript en StarterPlayer > StarterPlayerScripts.
+
+	Bucle de juego:
+	  - Clic en un animal, en el cesto o en el botón ¡Lanzar! → fruta en arco → el animal come:
+	    pop + chispas + "+$5" y dinero en leaderstats. 1 de cada 10 es crítico (×3).
+	  - Con el dinero se desbloquean animales de más rareza (Tienda) y mejoras.
+	  - Cada 45 s hay "Nevada mágica": 12 s con recompensas ×2 y nieve.
+	  La granja es compartida por el servidor y el dinero es de cada jugador. Para un tycoon
+	  de verdad, dale a cada jugador su propia parcela.
+]]
+
+local RS = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+
+local MJ = require(RS:WaitForChild("ModeloJugoso"))
+local Escenario = require(RS:WaitForChild("Escenario"))
+local Mascotas = require(RS:WaitForChild("Mascotas"))
+
+local CONFIG = {
+	-- Sube assets/texturas/studs.png y tierra.png (Asset Manager > Importar) y pega aquí sus IDs.
+	texturaStuds = "",                    -- "rbxassetid://123..."
+	texturaTierra = "",                   -- "rbxassetid://456..."
+	sonidoComer = "rbxassetid://TU_ID",   -- busca "munch" o "pop" en la Toolbox
+	sonidoMoneda = "rbxassetid://TU_ID",  -- busca "coin"
+	sonidoFanfarria = "rbxassetid://TU_ID",
+	eventoCada = 45,
+	eventoDura = 12,
+	probCritico = 0.1,
+	multCritico = 3,
+}
+
+MJ.configurar(CONFIG)
+MJ.ambienteJugoso()
+
+------------------------------------------------------------------------------- remotos (antes que nada, el cliente los espera)
+local remotos = Instance.new("Folder")
+remotos.Name = "RemotosJugosos"
+local function remoto(clase, nombre)
+	local r = Instance.new(clase)
+	r.Name = nombre
+	r.Parent = remotos
+	return r
+end
+local evLanzar = remoto("RemoteEvent", "Lanzar")
+local evAviso = remoto("RemoteEvent", "Aviso")
+local evAbrirTienda = remoto("RemoteEvent", "AbrirTienda")
+local fnComprar = remoto("RemoteFunction", "Comprar")
+remotos.Parent = RS
+RS:SetAttribute("EventoActivo", false)
+RS:SetAttribute("Tuyos", "")
+
+------------------------------------------------------------------------------- jugadores
+local function preparar(jugador)
+	local stats = Instance.new("Folder")
+	stats.Name = "leaderstats"
+	local dinero = Instance.new("IntValue")
+	dinero.Name = "Dinero"
+	dinero.Parent = stats
+	stats.Parent = jugador
+end
+Players.PlayerAdded:Connect(preparar)
+for _, j in ipairs(Players:GetPlayers()) do preparar(j) end
+
+------------------------------------------------------------------------------- mundo
+for _, nombre in ipairs({ "Baseplate" }) do
+	local viejo = workspace:FindFirstChild(nombre)
+	if viejo then viejo:Destroy() end
+end
+for _, x in ipairs(workspace:GetChildren()) do
+	if x:IsA("SpawnLocation") then x:Destroy() end
+end
+
+local mundo = Instance.new("Folder")
+mundo.Name = "MundoJugoso"
+mundo.Parent = workspace
+
+Escenario.suelo(mundo)
+Escenario.camino(mundo, -20, -4, 36, 0)    -- delante de los pedestales hasta el santuario
+Escenario.camino(mundo, -2, -18, 2, -4)    -- del punto de aparición a los pedestales
+Escenario.camino(mundo, 16, 0, 24, 18)     -- hacia el puesto
+Escenario.valla(mundo, Vector3.new(-20, 0, 10), Vector3.new(20, 0, 10))
+Escenario.valla(mundo, Vector3.new(-8, 0, -26), Vector3.new(-8, 0, -6), Color3.fromRGB(159, 216, 255))
+Escenario.valla(mundo, Vector3.new(8, 0, -22), Vector3.new(28, 0, -22))
+for _, p in ipairs({ { -26, -6 }, { -25, -22 }, { -34, 6 }, { 44, -22 }, { 58, -10 }, { -14, -32 }, { 30, -32 } }) do
+	Escenario.arbol(mundo, Vector3.new(p[1], 0, p[2]), 1)
+end
+
+local aparicion = Instance.new("SpawnLocation")
+aparicion.Anchored = true
+aparicion.Size = Vector3.new(8, 1, 8)
+aparicion.CFrame = CFrame.new(2, 0.5, -24) * CFrame.Angles(0, math.rad(180), 0) -- mirando hacia los pedestales
+aparicion.Color = MJ.Paleta.Camino
+aparicion.Material = Enum.Material.SmoothPlastic
+aparicion.Parent = mundo
+
+local _, actualizarCartel = Escenario.maquinaHielo(mundo, Vector3.new(-22, 0, -10))
+local _, clicPuesto = Escenario.puestoVender(mundo, Vector3.new(20, 0, 22))
+local _, clicCesto, cuerpoCesto = Escenario.cesto(mundo, Vector3.new(-4, 0, -12))
+Escenario.santuario(mundo, Vector3.new(44, 0, 12))
+task.spawn(function() Escenario.terrazas(mundo) end) -- tarda un poco: que el juego arranque mientras
+
+------------------------------------------------------------------------------- pedestales y animales
+local ROMBOS = { comun = 0, raro = 4, epico = 6, legendario = 8, mitico = 10 }
+local COLORES_FRUTA = { Color3.fromRGB(255, 70, 80), Color3.fromRGB(255, 154, 40), Color3.fromRGB(142, 224, 74), Color3.fromRGB(180, 110, 255), Color3.fromRGB(255, 111, 174) }
+local animales, orden, siluetas, posiciones = {}, {}, {}, {}
+
+for i, esp in ipairs(Mascotas.ESPECIES) do
+	local pos = Vector3.new(-13.5 + (i - 1) * 9, 0, 4)
+	local rz = Mascotas.RAREZAS[esp.rareza]
+	local _, silueta = Escenario.pedestal(mundo, pos, rz.color, ROMBOS[esp.rareza], esp.nombre, esp.precio)
+	siluetas[esp.id] = silueta
+	posiciones[esp.id] = pos
+end
+
+local function comer(a, otra)
+	if otra.Name ~= "Comida" or otra:GetAttribute("Comida") then return end
+	otra:SetAttribute("Comida", true)
+	local uid = otra:GetAttribute("Lanzador")
+	otra:Destroy()
+	local jugador = uid and Players:GetPlayerByUserId(uid)
+	local critico = math.random() < CONFIG.probCritico
+	local mult = ((jugador and jugador:GetAttribute("Mejora_dorada")) and 2 or 1)
+		* (RS:GetAttribute("EventoActivo") and 2 or 1)
+		* (critico and CONFIG.multCritico or 1)
+	local ganancia = a.esp.recompensa * mult
+
+	MJ.pop(a.modelo, critico and 0.35 or 0.2)
+	a.corazones:Emit(critico and 25 or 12)
+	if critico then
+		a.doradas:Emit(30)
+		MJ.numeroFlotante(a.cabeza, "¡CRÍTICO! +$" .. ganancia, MJ.Paleta.Oro, Enum.Font.LuckiestGuy)
+	else
+		MJ.numeroFlotante(a.cabeza, "+$" .. ganancia)
+	end
+	MJ.sonar(a.cabeza, CONFIG.sonidoComer, 0.5)
+	MJ.sonar(a.cabeza, CONFIG.sonidoMoneda, 0.4)
+
+	local stats = jugador and jugador:FindFirstChild("leaderstats")
+	if stats then stats.Dinero.Value = stats.Dinero.Value + ganancia end
+end
+
+local ultimo, ronda = {}, 0
+local function lanzar(jugador, id)
+	local ahora = os.clock()
+	if ultimo[jugador] and ahora - ultimo[jugador] < 0.25 then return end
+	ultimo[jugador] = ahora
+	if not id or not animales[id] then
+		if #orden == 0 then return end
+		ronda = ronda % #orden + 1
+		id = orden[ronda]
+	end
+	local a = animales[id]
+	local destino = a.cabeza.Position
+	local personaje = jugador.Character
+	local mano = personaje and (personaje:FindFirstChild("RightHand") or personaje:FindFirstChild("Right Arm"))
+	local origen
+	if mano and (mano.Position - destino).Magnitude < 90 then
+		origen = mano.Position + Vector3.new(0, 1.5, 0)
+	else
+		origen = cuerpoCesto.Position + Vector3.new(0, 3, 0)
+	end
+	local dorada = jugador:GetAttribute("Mejora_dorada")
+	local color = dorada and MJ.Paleta.Oro or COLORES_FRUTA[math.random(#COLORES_FRUTA)]
+	local fruta = MJ.parte({ Name = "Comida", Shape = Enum.PartType.Ball, Size = Vector3.new(1.2, 1.2, 1.2), Color = color,
+		CanCollide = false, Material = dorada and Enum.Material.Neon or Enum.Material.SmoothPlastic })
+	fruta:SetAttribute("Lanzador", jugador.UserId)
+	MJ.estela(fruta, color)
+	MJ.lanzar(fruta, origen, destino, 0.65)
+end
+
+local function aparecerAnimal(esp, conEntrada)
+	if siluetas[esp.id] then siluetas[esp.id]:Destroy() siluetas[esp.id] = nil end
+	local rz = Mascotas.RAREZAS[esp.rareza]
+	local modelo, cabeza, zona, ojos = Mascotas.construir(esp.id, posiciones[esp.id] + Vector3.new(0, 3.8, 0))
+	modelo.Parent = mundo
+	MJ.cartel(cabeza, { { esp.nombre, rz.color }, { "$" .. esp.recompensa .. " / bocado", MJ.Paleta.Dinero } }, 7, 3.4)
+	local a = { esp = esp, modelo = modelo, cabeza = cabeza,
+		corazones = MJ.chispas(cabeza, Color3.fromRGB(255, 120, 170)), doradas = MJ.chispas(cabeza, MJ.Paleta.Oro) }
+	if rz.chispas > 0 then MJ.aura(modelo.PrimaryPart, rz.color, rz.chispas) end
+	if esp.rareza == "legendario" or esp.rareza == "mitico" then
+		local luz = Instance.new("PointLight")
+		luz.Color = rz.color luz.Range = 14 luz.Brightness = 1.5
+		luz.Parent = modelo.PrimaryPart
+	end
+	Mascotas.parpadear(ojos, cabeza.Color)
+
+	local clic = Instance.new("ClickDetector")
+	clic.MaxActivationDistance = 120
+	clic.Parent = modelo
+	clic.MouseClick:Connect(function(j) lanzar(j, esp.id) end)
+	zona.Touched:Connect(function(otra) comer(a, otra) end)
+
+	if conEntrada then
+		MJ.aparecer(modelo)
+		a.doradas:Emit(40)
+		MJ.sonar(cabeza, CONFIG.sonidoFanfarria, 0.6)
+		task.delay(0.65, function() MJ.flotar(modelo.PrimaryPart, 0.4, 1.3) end)
+	else
+		MJ.flotar(modelo.PrimaryPart, 0.4, 1.3)
+	end
+	animales[esp.id] = a
+	table.insert(orden, esp.id)
+	RS:SetAttribute("Tuyos", table.concat(orden, ","))
+end
+
+aparecerAnimal(Mascotas.ESPECIES[1], false)
+
+------------------------------------------------------------------------------- remotos y clics
+evLanzar.OnServerEvent:Connect(function(j) lanzar(j) end)
+clicCesto.MouseClick:Connect(function(j) lanzar(j) end)
+clicPuesto.MouseClick:Connect(function(j) evAbrirTienda:FireClient(j) end)
+
+fnComprar.OnServerInvoke = function(jugador, id)
+	local stats = jugador:FindFirstChild("leaderstats")
+	if not stats or type(id) ~= "string" then return false, "Espera un momento" end
+	local dinero = stats.Dinero
+	local esp = Mascotas.especie(id)
+	if esp then
+		if animales[id] then return false, "Ya está en la granja" end
+		if dinero.Value < esp.precio then return false, "Te faltan $" .. (esp.precio - dinero.Value) end
+		dinero.Value = dinero.Value - esp.precio
+		aparecerAnimal(esp, true)
+		evAviso:FireAllClients("¡Nuevo: " .. esp.nombre .. " " .. Mascotas.RAREZAS[esp.rareza].nombre .. "!")
+		return true
+	end
+	for _, m in ipairs(Mascotas.MEJORAS) do
+		if m.id == id then
+			if jugador:GetAttribute("Mejora_" .. id) then return false, "Ya la tienes" end
+			if dinero.Value < m.precio then return false, "Te faltan $" .. (m.precio - dinero.Value) end
+			dinero.Value = dinero.Value - m.precio
+			jugador:SetAttribute("Mejora_" .. id, true)
+			evAviso:FireClient(jugador, "¡" .. m.nombre .. "!")
+			return true
+		end
+	end
+	return false, "Eso no existe"
+end
+
+-- Lanzador automático.
+task.spawn(function()
+	while true do
+		task.wait(1.5)
+		for _, j in ipairs(Players:GetPlayers()) do
+			if j:GetAttribute("Mejora_auto") then
+				ultimo[j] = nil
+				lanzar(j)
+			end
+		end
+	end
+end)
+
+Players.PlayerRemoving:Connect(function(j) ultimo[j] = nil end)
+
+------------------------------------------------------------------------------- evento con hora: nevada mágica
+local cielo = MJ.parte({ Name = "NubeNieve", Size = Vector3.new(160, 1, 120), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false,
+	CFrame = CFrame.new(10, 45, 0), Parent = mundo })
+local copos = Instance.new("ParticleEmitter")
+copos.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+copos.Color = ColorSequence.new(Color3.new(1, 1, 1))
+copos.Shape = Enum.ParticleEmitterShape.Box
+copos.EmissionDirection = Enum.NormalId.Bottom
+copos.Size = NumberSequence.new(0.6)
+copos.Lifetime = NumberRange.new(5, 6)
+copos.Speed = NumberRange.new(7, 11)
+copos.SpreadAngle = Vector2.new(15, 15)
+copos.RotSpeed = NumberRange.new(-90, 90)
+copos.Rate = 250
+copos.Enabled = false
+copos.Parent = cielo
+
+task.spawn(function()
+	local inicio = os.clock()
+	while true do
+		local ciclo = CONFIG.eventoCada + CONFIG.eventoDura
+		local t = (os.clock() - inicio) % ciclo
+		local activo = t >= CONFIG.eventoCada
+		local restante = math.ceil(activo and (ciclo - t) or (CONFIG.eventoCada - t))
+		local mmss = string.format("%d:%02d", math.floor(restante / 60), restante % 60)
+		local titulo = activo and "¡NEVADA! ×2" or "EVENTO"
+		local linea = activo and ("TERMINA EN " .. mmss) or ("PRÓXIMA NEVADA EN " .. mmss)
+		actualizarCartel(titulo, linea, activo)
+		RS:SetAttribute("EventoTexto", titulo .. " · " .. linea)
+		if activo ~= RS:GetAttribute("EventoActivo") then
+			RS:SetAttribute("EventoActivo", activo)
+			copos.Enabled = activo
+			if activo then evAviso:FireAllClients("¡Nevada mágica! Todo ×2") end
+		end
+		task.wait(0.25)
+	end
+end)
+]]></ProtectedString></Properties></Item>
+</Item>
+<Item class="StarterPlayer" referent="RBX10"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX9"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX8"><Properties><string name="Name">HUDJugoso</string><ProtectedString name="Source"><![CDATA[--[[
+	Interfaz estilo simulador para el mundo de ejemplo.
+
+	Dónde va: LocalScript en StarterPlayer > StarterPlayerScripts.
+	Necesita: ModeloJugoso y Mascotas en ReplicatedStorage, y el servidor (mundo-servidor.lua),
+	que crea la carpeta ReplicatedStorage.RemotosJugosos.
+
+	Qué pinta: dinero arriba con pop al subir, evento con cuenta atrás, botones gordos
+	(Índice y Tienda a la izquierda, Animales a la derecha, ¡Lanzar! abajo a la derecha),
+	colección "1/4" con la siguiente meta abajo a la izquierda, avisos grandes y paneles.
+	Tecla F o botón X del mando: lanzar.
+]]
+
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local ContextActionService = game:GetService("ContextActionService")
+
+local MJ = require(RS:WaitForChild("ModeloJugoso"))
+local Mascotas = require(RS:WaitForChild("Mascotas"))
+local remotos = RS:WaitForChild("RemotosJugosos")
+local jugador = Players.LocalPlayer
+
+MJ.iniciarGirosCliente()
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "HUDJugoso"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = jugador:WaitForChild("PlayerGui")
+
+local function marco(props)
+	local f = Instance.new("Frame")
+	f.BackgroundTransparency = 1
+	for k, v in pairs(props) do f[k] = v end
+	return f
+end
+local function esquinas(obj, r)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = r or UDim.new(0, 14)
+	c.Parent = obj
+end
+local function bordeUI(obj, grosor)
+	local s = Instance.new("UIStroke")
+	s.Thickness = grosor or 3
+	s.Color = MJ.Paleta.Contorno
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = obj
+end
+
+------------------------------------------------------------------------------- dinero
+local pastilla = marco({ Name = "Dinero", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 14),
+	Size = UDim2.fromOffset(240, 58), BackgroundTransparency = 0.45, BackgroundColor3 = MJ.Paleta.Contorno, Parent = gui })
+esquinas(pastilla, UDim.new(1, 0)) bordeUI(pastilla, 3)
+local moneda = marco({ Size = UDim2.fromOffset(42, 42), Position = UDim2.fromOffset(8, 8), BackgroundTransparency = 0, BackgroundColor3 = MJ.Paleta.Oro, Parent = pastilla })
+esquinas(moneda, UDim.new(1, 0)) bordeUI(moneda, 3)
+local brilloMoneda = Instance.new("UIGradient")
+brilloMoneda.Rotation = 45
+brilloMoneda.Color = ColorSequence.new(Color3.fromRGB(255, 246, 176), Color3.fromRGB(217, 144, 15))
+brilloMoneda.Parent = moneda
+local textoDinero = MJ.textoGordo(marco({ Position = UDim2.fromOffset(60, 6), Size = UDim2.new(1, -72, 1, -12), Parent = pastilla }), "$0", Enum.Font.FredokaOne, MJ.Paleta.Blanco, 4)
+textoDinero.TextXAlignment = Enum.TextXAlignment.Left
+
+local eventoMarco = marco({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 80), Size = UDim2.fromOffset(380, 30), Parent = gui })
+local textoEvento = MJ.textoGordo(eventoMarco, "", Enum.Font.FredokaOne, Color3.fromRGB(111, 216, 255), 3)
+
+------------------------------------------------------------------------------- botones
+local colIzq = marco({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 18, 0.45, 0), Size = UDim2.fromOffset(110, 270), Parent = gui })
+local lista = Instance.new("UIListLayout") lista.Padding = UDim.new(0, 38) lista.Parent = colIzq
+local botonIndice = MJ.botonGordo(colIzq, "Índice", "📘", 96)
+local botonTienda = MJ.botonGordo(colIzq, "Tienda", "🧺", 96)
+local aviso = Instance.new("TextLabel")
+aviso.Size = UDim2.fromOffset(28, 28) aviso.Position = UDim2.new(1, -16, 0, -10) aviso.BackgroundColor3 = Color3.fromRGB(255, 59, 71)
+aviso.Text = "!" aviso.Font = Enum.Font.FredokaOne aviso.TextSize = 20 aviso.TextColor3 = MJ.Paleta.Blanco aviso.Visible = false aviso.ZIndex = 3
+esquinas(aviso, UDim.new(1, 0)) bordeUI(aviso, 3)
+aviso.Parent = botonTienda
+
+local colDer = marco({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -18, 0.45, 0), Size = UDim2.fromOffset(110, 130), Parent = gui })
+local botonAnimales = MJ.botonGordo(colDer, "Animales", "🐾", 96)
+
+local botonLanzar = MJ.botonGordo(gui, "¡Lanzar!", "🍎", 104, Color3.fromRGB(255, 79, 126))
+botonLanzar.AnchorPoint = Vector2.new(1, 1)
+botonLanzar.Position = UDim2.new(1, -26, 1, -46)
+botonLanzar:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0)
+
+------------------------------------------------------------------------------- colección y meta
+local progreso = marco({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -16), Size = UDim2.fromOffset(300, 110), Parent = gui })
+local filaCol = marco({ Size = UDim2.new(1, 0, 0, 48), Parent = progreso })
+local cubo = Instance.new("TextLabel")
+cubo.BackgroundTransparency = 1 cubo.Size = UDim2.fromOffset(48, 48) cubo.Text = "🧊" cubo.TextScaled = true cubo.Parent = filaCol
+local textoColeccion = MJ.textoGordo(marco({ Position = UDim2.fromOffset(56, 0), Size = UDim2.new(1, -56, 1, 0), Parent = filaCol }), "1/4", Enum.Font.FredokaOne, MJ.Paleta.Blanco, 4)
+textoColeccion.TextXAlignment = Enum.TextXAlignment.Left
+local cajaMeta = marco({ Position = UDim2.fromOffset(0, 56), Size = UDim2.new(1, 0, 0, 52), BackgroundTransparency = 0.4, BackgroundColor3 = MJ.Paleta.Contorno, Parent = progreso })
+esquinas(cajaMeta, UDim.new(0, 10))
+local textoMeta = Instance.new("TextLabel")
+textoMeta.BackgroundTransparency = 1 textoMeta.Position = UDim2.fromOffset(10, 4) textoMeta.Size = UDim2.new(1, -20, 0, 22)
+textoMeta.Font = Enum.Font.FredokaOne textoMeta.TextSize = 16 textoMeta.TextColor3 = MJ.Paleta.Blanco textoMeta.TextXAlignment = Enum.TextXAlignment.Left
+textoMeta.Parent = cajaMeta
+local barra = marco({ Position = UDim2.fromOffset(10, 30), Size = UDim2.new(1, -20, 0, 12), BackgroundTransparency = 0.8, BackgroundColor3 = MJ.Paleta.Blanco, Parent = cajaMeta })
+esquinas(barra, UDim.new(1, 0)) bordeUI(barra, 2)
+local relleno = marco({ Size = UDim2.fromScale(0, 1), BackgroundTransparency = 0, BackgroundColor3 = MJ.Paleta.Dinero, Parent = barra })
+esquinas(relleno, UDim.new(1, 0))
+
+------------------------------------------------------------------------------- avisos grandes
+local avisoGrande = marco({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.new(0.8, 0, 0, 64), Visible = false, Parent = gui })
+local textoAviso = MJ.textoGordo(avisoGrande, "", Enum.Font.LuckiestGuy, MJ.Paleta.Blanco, 5)
+local gradAviso = Instance.new("UIGradient") gradAviso.Rotation = 90
+gradAviso.Color = ColorSequence.new(Color3.fromRGB(255, 236, 120), Color3.fromRGB(255, 140, 30)) gradAviso.Parent = textoAviso
+local escalaAviso = Instance.new("UIScale") escalaAviso.Parent = avisoGrande
+local idAviso = 0
+local function avisar(texto)
+	idAviso = idAviso + 1
+	local mio = idAviso
+	textoAviso.Text = texto
+	avisoGrande.Visible = true
+	escalaAviso.Scale = 0.5
+	TweenService:Create(escalaAviso, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	task.delay(1.8, function() if idAviso == mio then avisoGrande.Visible = false end end)
+end
+
+------------------------------------------------------------------------------- estado
+local function tuyos()
+	local t = {}
+	for id in string.gmatch(RS:GetAttribute("Tuyos") or "", "[^,]+") do t[id] = true end
+	return t
+end
+local function dinero()
+	local s = jugador:FindFirstChild("leaderstats")
+	return s and s:FindFirstChild("Dinero") and s.Dinero.Value or 0
+end
+local function pintar()
+	local d, t = dinero(), tuyos()
+	textoDinero.Text = "$" .. d
+	local n = 0
+	for _ in pairs(t) do n = n + 1 end
+	textoColeccion.Text = n .. "/" .. #Mascotas.ESPECIES
+	local siguiente
+	for _, e in ipairs(Mascotas.ESPECIES) do
+		if not t[e.id] then siguiente = e break end
+	end
+	if siguiente then
+		local falta = math.max(0, siguiente.precio - d)
+		textoMeta.Text = falta > 0 and ("Siguiente: " .. siguiente.nombre .. " · te faltan $" .. falta) or ("¡Ya puedes comprar el " .. siguiente.nombre .. "!")
+		relleno.Size = UDim2.fromScale(math.clamp(d / siguiente.precio, 0, 1), 1)
+	else
+		textoMeta.Text = "¡Colección completa!"
+		relleno.Size = UDim2.fromScale(1, 1)
+	end
+	local asequible = false
+	for _, e in ipairs(Mascotas.ESPECIES) do if not t[e.id] and d >= e.precio then asequible = true end end
+	for _, m in ipairs(Mascotas.MEJORAS) do if not jugador:GetAttribute("Mejora_" .. m.id) and d >= m.precio then asequible = true end end
+	aviso.Visible = asequible
+end
+
+local anterior = 0
+task.spawn(function()
+	local dineroValor = jugador:WaitForChild("leaderstats"):WaitForChild("Dinero")
+	dineroValor:GetPropertyChangedSignal("Value"):Connect(function()
+		if dineroValor.Value > anterior then MJ.popGui(pastilla) end
+		anterior = dineroValor.Value
+		pintar()
+	end)
+	pintar()
+end)
+RS:GetAttributeChangedSignal("Tuyos"):Connect(pintar)
+RS:GetAttributeChangedSignal("EventoTexto"):Connect(function()
+	textoEvento.Text = RS:GetAttribute("EventoTexto") or ""
+	textoEvento.TextColor3 = RS:GetAttribute("EventoActivo") and MJ.Paleta.Blanco or Color3.fromRGB(111, 216, 255)
+end)
+
+------------------------------------------------------------------------------- paneles
+local velo = marco({ Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.5, BackgroundColor3 = Color3.fromRGB(10, 14, 30), Visible = false, ZIndex = 10, Parent = gui })
+local panel = marco({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.9, 0.8),
+	BackgroundTransparency = 0, BackgroundColor3 = Color3.fromRGB(44, 48, 70), ZIndex = 11, Parent = velo })
+local limite = Instance.new("UISizeConstraint") limite.MaxSize = Vector2.new(580, 470) limite.Parent = panel
+esquinas(panel, UDim.new(0, 24)) bordeUI(panel, 5)
+local tituloPanel = MJ.textoGordo(marco({ Position = UDim2.fromOffset(20, 14), Size = UDim2.new(1, -90, 0, 44), ZIndex = 12, Parent = panel }), "", Enum.Font.LuckiestGuy, MJ.Paleta.Blanco, 4)
+tituloPanel.TextXAlignment = Enum.TextXAlignment.Left tituloPanel.ZIndex = 12
+local cerrar = Instance.new("TextButton")
+cerrar.AnchorPoint = Vector2.new(1, 0) cerrar.Position = UDim2.new(1, -14, 0, 14) cerrar.Size = UDim2.fromOffset(46, 46)
+cerrar.BackgroundColor3 = Color3.fromRGB(255, 79, 94) cerrar.Text = "X" cerrar.Font = Enum.Font.FredokaOne cerrar.TextSize = 24 cerrar.TextColor3 = MJ.Paleta.Blanco cerrar.ZIndex = 12
+esquinas(cerrar) bordeUI(cerrar, 4)
+cerrar.Parent = panel
+local contenido = Instance.new("ScrollingFrame")
+contenido.Position = UDim2.fromOffset(16, 70) contenido.Size = UDim2.new(1, -32, 1, -86) contenido.BackgroundTransparency = 1
+contenido.ScrollBarThickness = 6 contenido.AutomaticCanvasSize = Enum.AutomaticSize.Y contenido.CanvasSize = UDim2.new() contenido.ZIndex = 12
+contenido.Parent = panel
+local rejilla = Instance.new("UIGridLayout")
+rejilla.CellSize = UDim2.fromOffset(162, 150) rejilla.CellPadding = UDim2.fromOffset(12, 12) rejilla.SortOrder = Enum.SortOrder.LayoutOrder
+rejilla.Parent = contenido
+
+local function tarjeta(orden, nombre, colorChip, textoChip, dato, textoBoton, activo, alPulsar)
+	local t = marco({ BackgroundTransparency = 0.88, BackgroundColor3 = MJ.Paleta.Blanco, LayoutOrder = orden, ZIndex = 12, Parent = contenido })
+	esquinas(t, UDim.new(0, 16)) bordeUI(t, 3)
+	local function linea(y, alto, texto, fuente, tamTexto, color)
+		local l = Instance.new("TextLabel")
+		l.BackgroundTransparency = 1 l.Position = UDim2.fromOffset(10, y) l.Size = UDim2.new(1, -20, 0, alto)
+		l.Text = texto l.Font = fuente l.TextSize = tamTexto l.TextColor3 = color or MJ.Paleta.Blanco
+		l.TextXAlignment = Enum.TextXAlignment.Left l.TextWrapped = true l.ZIndex = 13 l.Parent = t
+		return l
+	end
+	linea(8, 24, nombre, Enum.Font.FredokaOne, 20)
+	if textoChip then
+		local chip = linea(34, 18, " " .. string.upper(textoChip) .. " ", Enum.Font.FredokaOne, 12, MJ.Paleta.Contorno)
+		chip.BackgroundTransparency = 0 chip.BackgroundColor3 = colorChip chip.AutomaticSize = Enum.AutomaticSize.X chip.Size = UDim2.fromOffset(0, 18)
+		esquinas(chip, UDim.new(1, 0))
+	end
+	linea(56, 40, dato, Enum.Font.Gotham, 13, Color3.fromRGB(215, 218, 235))
+	if textoBoton then
+		local b = Instance.new("TextButton")
+		b.Position = UDim2.new(0, 10, 1, -42) b.Size = UDim2.new(1, -20, 0, 34)
+		b.BackgroundColor3 = activo and Color3.fromRGB(70, 200, 70) or Color3.fromRGB(85, 90, 112)
+		b.Text = textoBoton b.Font = Enum.Font.FredokaOne b.TextSize = 16 b.TextColor3 = MJ.Paleta.Blanco b.AutoButtonColor = activo b.ZIndex = 13
+		esquinas(b, UDim.new(0, 12)) bordeUI(b, 3)
+		b.Parent = t
+		if activo then b.MouseButton1Click:Connect(alPulsar) end
+	end
+end
+
+local abrirPanel
+local function comprar(id)
+	local ok, msg = remotos.Comprar:InvokeServer(id)
+	if ok then velo.Visible = false else avisar(msg or "No se pudo") end
+end
+
+abrirPanel = function(tipo)
+	for _, x in ipairs(contenido:GetChildren()) do
+		if not x:IsA("UIGridLayout") then x:Destroy() end
+	end
+	local t, d = tuyos(), dinero()
+	if tipo == "tienda" then
+		tituloPanel.Text = "Tienda"
+		for i, e in ipairs(Mascotas.ESPECIES) do
+			local rz = Mascotas.RAREZAS[e.rareza]
+			local boton, activo
+			if t[e.id] then boton, activo = "Ya es tuyo", false
+			elseif d >= e.precio then boton, activo = "Comprar $" .. e.precio, true
+			else boton, activo = "Te faltan $" .. (e.precio - d), false end
+			tarjeta(i, e.nombre, rz.color, rz.nombre, "$" .. e.recompensa .. " por bocado", boton, activo, function() comprar(e.id) end)
+		end
+		for i, m in ipairs(Mascotas.MEJORAS) do
+			local tiene = jugador:GetAttribute("Mejora_" .. m.id)
+			local boton, activo
+			if tiene then boton, activo = "Ya la tienes", false
+			elseif d >= m.precio then boton, activo = "Comprar $" .. m.precio, true
+			else boton, activo = "Te faltan $" .. (m.precio - d), false end
+			tarjeta(100 + i, m.nombre, nil, nil, m.texto, boton, activo, function() comprar(m.id) end)
+		end
+	else
+		local soloTuyos = tipo == "animales"
+		tituloPanel.Text = soloTuyos and "Tus animales" or "Índice"
+		for i, e in ipairs(Mascotas.ESPECIES) do
+			if not soloTuyos or t[e.id] then
+				local rz = Mascotas.RAREZAS[e.rareza]
+				tarjeta(i, t[e.id] and e.nombre or "???", rz.color, rz.nombre,
+					t[e.id] and ("$" .. e.recompensa .. " por bocado") or ("Se desbloquea por $" .. e.precio))
+			end
+		end
+	end
+	velo.Visible = true
+end
+
+cerrar.MouseButton1Click:Connect(function() velo.Visible = false end)
+botonTienda.MouseButton1Click:Connect(function() abrirPanel("tienda") end)
+botonIndice.MouseButton1Click:Connect(function() abrirPanel("indice") end)
+botonAnimales.MouseButton1Click:Connect(function() abrirPanel("animales") end)
+botonLanzar.MouseButton1Click:Connect(function() remotos.Lanzar:FireServer() end)
+remotos.Aviso.OnClientEvent:Connect(avisar)
+remotos.AbrirTienda.OnClientEvent:Connect(function() abrirPanel("tienda") end)
+
+ContextActionService:BindAction("LanzarFruta", function(_, estadoEntrada)
+	if estadoEntrada == Enum.UserInputState.Begin then remotos.Lanzar:FireServer() end
+	return Enum.ContextActionResult.Sink
+end, false, Enum.KeyCode.F, Enum.KeyCode.ButtonX)
+
+pintar()
+]]></ProtectedString></Properties></Item>
+</Item>
+</Item>
+</roblox>

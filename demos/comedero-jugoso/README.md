@@ -1,33 +1,32 @@
-# Comedero jugoso
+# Mundo jugoso
 
-Prueba de la skill `roblox-modelos-jugosos`: un mini juego de lanzar fruta a
-animales coloridos, en dos versiones.
-
-## Versión web (se ve ya, sin instalar nada)
-
-`index.html`: escena 3D hecha con three.js. Ábrelo en el navegador.
-
-- Toca un animal, el cesto o el botón **¡Lanzar!** (o la barra espaciadora).
-- Cada bocado da dinero; 1 de cada 10 es **crítico** (×3, efectos dorados).
-- Con el dinero desbloqueas animales de más rareza en la **Tienda**:
-  Pollito (común) → Cerdito (raro) → Zorro (épico) → Dragoncito (legendario).
-- Mejoras: lanzador automático y fruta dorada (×2).
-- Cada 45 s hay **lluvia dorada**: 12 s con recompensas ×2.
-- Arrastra para girar la cámara; rueda o pellizco para acercar.
-- El progreso se guarda en el navegador.
+Prueba de la skill `roblox-modelos-jugosos` (en `.claude/skills/`), que es lo
+que se pasa a otra sesión de Claude para que cree skins y mundos de Roblox con
+este estilo.
 
 ## Versión Roblox
 
-`ComederoJugoso.rbxlx`: ábrelo en Roblox Studio (Archivo → Abrir) y pulsa
-Play. Lleva el módulo `ModeloJugoso` en ReplicatedStorage y el script
-`Comedero` en ServerScriptService, sacados tal cual de la skill. Construye el
-suelo, el pollito en su pedestal y el cesto: haz clic en el cesto para lanzar.
+`MundoJugoso.rbxlx`: ábrelo en Roblox Studio (Archivo → Abrir) y pulsa Play.
+Lleva exactamente los scripts de la skill:
 
-Los sonidos están como `rbxassetid://TU_ID` en el `CONFIG` del script: pon
-IDs de la Toolbox (busca "munch" y "coin").
+| Dónde | Qué |
+|---|---|
+| ReplicatedStorage | ModuleScripts `ModeloJugoso`, `Mascotas`, `Escenario` |
+| ServerScriptService | Script `MundoJugoso` (mundo + reglas) |
+| StarterPlayer > StarterPlayerScripts | LocalScript `HUDJugoso` (interfaz) |
+
+Para que salgan los studs y la tierra pixelada, sube
+`.claude/skills/roblox-modelos-jugosos/assets/texturas/studs.png` y `tierra.png`
+con el Asset Manager y pega sus IDs en el `CONFIG` del script `MundoJugoso`.
+Sin ellas se ve con colores planos. Los sonidos van igual (`TU_ID`).
 
 Si cambias los scripts de la skill, regenera el archivo:
 
 ```bash
 python3 generar-rbxlx.py
 ```
+
+## Vista previa web
+
+`index.html`: la misma idea hecha con three.js, para ver el aspecto buscado sin
+abrir Studio. Es la imagen de referencia de la skill (`assets/objetivo-visual.png`).
