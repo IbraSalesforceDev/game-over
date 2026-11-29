@@ -29,6 +29,17 @@ local CONFIG = {
 MJ.ambienteJugoso()
 MJ.sueloAjedrez(workspace, Vector3.new(-30, 0, -30), 15, 4)
 
+-- Punto de aparición delante del pollito, mirando hacia él.
+if not workspace:FindFirstChildOfClass("SpawnLocation") then
+	local aparicion = Instance.new("SpawnLocation")
+	aparicion.Anchored = true
+	aparicion.Size = Vector3.new(6, 1, 6)
+	aparicion.CFrame = CFrame.new(CONFIG.posicion.X, 1, CONFIG.posicion.Z - 18) * CFrame.Angles(0, math.rad(180), 0)
+	aparicion.Color = MJ.Paleta.Camino
+	aparicion.Material = Enum.Material.SmoothPlastic
+	aparicion.Parent = workspace
+end
+
 -- Dinero por jugador ----------------------------------------------------------
 Players.PlayerAdded:Connect(function(jugador)
 	local stats = Instance.new("Folder")
