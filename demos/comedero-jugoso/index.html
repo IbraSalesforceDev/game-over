@@ -13,6 +13,7 @@
   --oro: #ffc93c;
   --naranja: #ff8c1e;
   --amarillo: #ffec78;
+  --hielo: #6fd8ff;
   --dinero: #7dff5c;
   --comun: #b8c2cc;
   --raro: #3fa9ff;
@@ -28,7 +29,7 @@ canvas#escena { position: fixed; inset: 0; width: 100%; height: 100%; display: b
 canvas#escena.arrastrando { cursor: grabbing; }
 
 #hud { position: fixed; inset: 0; pointer-events: none; user-select: none; -webkit-user-select: none; }
-#hud button, #hud .interactivo { pointer-events: auto; }
+#hud button { pointer-events: auto; }
 
 /* Texto gordo: una capa de borde detrás y una de relleno delante. */
 .gordo { position: relative; display: inline-block; line-height: 1; white-space: nowrap; }
@@ -38,7 +39,6 @@ canvas#escena.arrastrando { cursor: grabbing; }
 .gordo.verde .f { color: var(--dinero); }
 .gordo.oro .f { color: var(--oro); }
 
-/* Dinero arriba al centro */
 #barra-dinero {
   position: absolute; top: calc(env(safe-area-inset-top, 0px) + 12px); left: 50%; transform: translateX(-50%);
   display: flex; align-items: center; gap: 10px; padding: 6px 18px 6px 8px;
@@ -49,66 +49,52 @@ canvas#escena.arrastrando { cursor: grabbing; }
 #dinero.pop { animation: pop .35s cubic-bezier(.34, 1.8, .64, 1); }
 @keyframes pop { 0% { transform: scale(1); } 30% { transform: scale(1.28); } 100% { transform: scale(1); } }
 
-/* Evento */
-#evento {
-  position: absolute; top: calc(env(safe-area-inset-top, 0px) + 68px); left: 50%; transform: translateX(-50%);
-  display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center;
-}
-#evento .titulo { font-family: var(--display); font-size: 24px; --grosor: 6px; }
-#evento .titulo .f { color: #6fd8ff; }
-#evento .cuenta { font-size: 15px; font-weight: 700; padding: 2px 10px; background: rgba(21, 21, 31, .6); border-radius: 8px; font-variant-numeric: tabular-nums; }
-#evento.activo .titulo .f { color: var(--oro); }
-#evento.activo { animation: latido 1s ease-in-out infinite; }
-@keyframes latido { 50% { transform: translateX(-50%) scale(1.07); } }
-
-/* Botones gordos */
-.columna { position: absolute; display: flex; flex-direction: column; gap: 34px; }
-#col-izq { left: calc(env(safe-area-inset-left, 0px) + 18px); top: 50%; transform: translateY(-60%); }
-#col-der { right: calc(env(safe-area-inset-right, 0px) + 18px); bottom: calc(env(safe-area-inset-bottom, 0px) + 40px); align-items: center; }
+.columna { position: absolute; display: flex; flex-direction: column; gap: 36px; }
+#col-izq { left: calc(env(safe-area-inset-left, 0px) + 18px); top: 50%; transform: translateY(-62%); }
+#col-der { right: calc(env(safe-area-inset-right, 0px) + 18px); top: 50%; transform: translateY(-62%); align-items: center; }
 .btn-gordo {
-  position: relative; width: 84px; height: 84px; padding: 10px; border-radius: 20px; cursor: pointer;
-  background: linear-gradient(var(--panel-claro), var(--panel)); border: 4px solid var(--contorno);
-  box-shadow: 0 5px 0 var(--contorno), inset 0 3px 0 rgba(255, 255, 255, .16);
+  position: relative; width: 92px; height: 92px; padding: 10px; border-radius: 22px; cursor: pointer;
+  background: linear-gradient(#45495c, #2a2d3b); border: 4px solid var(--contorno);
+  box-shadow: 0 5px 0 var(--contorno), inset 0 3px 0 rgba(255, 255, 255, .14);
   transition: transform .14s cubic-bezier(.34, 1.56, .64, 1);
 }
 .btn-gordo:hover { transform: scale(1.08); }
 .btn-gordo:active { transform: scale(.92); }
 .btn-gordo:focus-visible { outline: 4px solid var(--amarillo); outline-offset: 4px; }
 .btn-gordo svg { width: 100%; height: 100%; display: block; }
-.btn-gordo .etq { position: absolute; left: 50%; bottom: -20px; transform: translateX(-50%); font-family: var(--display); font-size: 22px; --grosor: 6px; }
-#btn-lanzar { width: 112px; height: 112px; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #ff9db8, #ff4f7e 60%, #d92b5c); }
-#btn-lanzar .etq { font-size: 24px; bottom: -22px; }
+.btn-gordo .etq { position: absolute; left: 50%; bottom: -22px; transform: translateX(-50%); font-family: var(--display); font-size: 26px; --grosor: 7px; }
+#btn-lanzar {
+  position: absolute; right: calc(env(safe-area-inset-right, 0px) + 22px); bottom: calc(env(safe-area-inset-bottom, 0px) + 40px);
+  width: 108px; height: 108px; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #ff9db8, #ff4f7e 60%, #d92b5c);
+}
+#btn-lanzar .etq { font-size: 24px; }
 .aviso-badge {
   position: absolute; top: -8px; right: -8px; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 13px;
   background: #ff3b47; border: 3px solid var(--contorno); font-weight: 700; font-size: 14px; line-height: 20px; text-align: center;
 }
 #btn-sonido { width: 52px; height: 52px; padding: 9px; border-radius: 14px; position: absolute; top: calc(env(safe-area-inset-top, 0px) + 14px); right: calc(env(safe-area-inset-right, 0px) + 16px); }
 
-/* Progreso abajo a la izquierda */
 #progreso {
   position: absolute; left: calc(env(safe-area-inset-left, 0px) + 16px); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
   display: flex; flex-direction: column; gap: 6px; width: min(300px, 46vw);
 }
-#coleccion { display: flex; align-items: center; gap: 8px; font-size: 30px; font-weight: 700; --grosor: 7px; }
-#coleccion .icono { width: 34px; height: 34px; }
+#coleccion { display: flex; align-items: center; gap: 10px; font-size: 40px; font-weight: 700; --grosor: 8px; }
+#coleccion .icono { width: 46px; height: 46px; }
 #siguiente { font-size: 14px; font-weight: 700; background: rgba(21, 21, 31, .6); border-radius: 10px; padding: 6px 10px; display: flex; flex-direction: column; gap: 5px; }
 .barra { height: 12px; border-radius: 6px; background: rgba(255, 255, 255, .18); border: 2px solid var(--contorno); overflow: hidden; }
 .barra > div { height: 100%; width: 0; background: linear-gradient(90deg, var(--dinero), #c8ff5c); transition: width .25s ease-out; }
 
-/* Toast */
 #toast {
-  position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%) scale(.6); opacity: 0;
+  position: absolute; top: 30%; left: 50%; transform: translate(-50%, -50%) scale(.6); opacity: 0;
   font-family: var(--display); font-size: clamp(26px, 6vw, 48px); --grosor: 9px; text-align: center;
   transition: transform .35s cubic-bezier(.34, 1.56, .64, 1), opacity .2s;
 }
 #toast.visible { transform: translate(-50%, -50%) scale(1); opacity: 1; }
 #pista { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); left: 50%; transform: translateX(-50%); font-size: 16px; font-weight: 700; padding: 8px 14px; background: rgba(21, 21, 31, .6); border-radius: 12px; white-space: nowrap; transition: opacity .4s; }
 
-/* Números flotantes */
 .flotante { position: absolute; left: 0; top: 0; font-weight: 700; font-size: 30px; --grosor: 7px; pointer-events: none; will-change: transform, opacity; }
 .flotante.critico { font-family: var(--display); font-size: 38px; --grosor: 8px; }
 
-/* Paneles */
 #velo { position: fixed; inset: 0; background: rgba(10, 14, 30, .5); display: flex; align-items: center; justify-content: center; padding: 16px; pointer-events: auto; }
 .panel {
   width: min(560px, 100%); max-height: min(560px, calc(100% - 32px)); overflow: auto;
@@ -135,66 +121,59 @@ canvas#escena.arrastrando { cursor: grabbing; }
 .nota { font-size: 13px; opacity: .7; margin: 0; }
 
 @media (max-width: 640px), (max-height: 520px) {
-  .btn-gordo { width: 64px; height: 64px; padding: 8px; border-radius: 16px; }
-  .btn-gordo .etq { font-size: 17px; bottom: -16px; }
-  #btn-lanzar { width: 88px; height: 88px; }
-  .columna { gap: 26px; }
+  .btn-gordo { width: 66px; height: 66px; padding: 8px; border-radius: 16px; }
+  .btn-gordo .etq { font-size: 18px; bottom: -16px; }
+  #btn-lanzar { width: 86px; height: 86px; }
+  .columna { gap: 28px; }
   #dinero { font-size: 26px; }
   .moneda { width: 26px; height: 26px; }
-  #coleccion { font-size: 22px; }
-  #evento .titulo { font-size: 18px; }
-  #evento { top: calc(env(safe-area-inset-top, 0px) + 56px); }
+  #coleccion { font-size: 28px; }
+  #coleccion .icono { width: 34px; height: 34px; }
 }
 @media (max-aspect-ratio: 3/4) {
-  #col-izq { top: calc(env(safe-area-inset-top, 0px) + 120px); transform: none; flex-direction: row; gap: 18px; }
+  #col-izq { top: calc(env(safe-area-inset-top, 0px) + 78px); transform: none; flex-direction: row; gap: 16px; }
+  #col-der { top: calc(env(safe-area-inset-top, 0px) + 78px); transform: none; }
 }
-@media (prefers-reduced-motion: reduce) {
-  #evento.activo, #dinero.pop { animation: none; }
-}
+@media (prefers-reduced-motion: reduce) { #dinero.pop { animation: none; } }
 </style>
 
-<canvas id="escena" aria-label="Escena 3D: animales sobre pedestales a los que puedes lanzar fruta"></canvas>
+<canvas id="escena" aria-label="Escena 3D: mundo de bloques con animales sobre pedestales a los que puedes lanzar fruta"></canvas>
 
 <div id="hud">
   <div id="barra-dinero"><span class="moneda"></span><span id="dinero" class="gordo"></span></div>
 
-  <div id="evento">
-    <span class="titulo gordo" id="evento-titulo"></span>
-    <span class="cuenta" id="evento-cuenta"></span>
-  </div>
-
-  <button class="btn-gordo" id="btn-sonido" aria-label="Activar o silenciar el sonido">
-    <svg viewBox="0 0 24 24" id="icono-sonido"></svg>
-  </button>
+  <button class="btn-gordo" id="btn-sonido" aria-label="Activar o silenciar el sonido"><svg viewBox="0 0 24 24" id="icono-sonido"></svg></button>
 
   <div class="columna" id="col-izq">
     <button class="btn-gordo" id="btn-indice" aria-label="Índice de animales">
-      <svg viewBox="0 0 48 48"><path d="M10 8h24a4 4 0 0 1 4 4v28H14a4 4 0 0 1-4-4z" fill="#3fa9ff" stroke="#15151f" stroke-width="3" stroke-linejoin="round"/><path d="M10 36a4 4 0 0 1 4-4h24" fill="none" stroke="#15151f" stroke-width="3"/><path d="M14 36h24v4H14z" fill="#e8f4ff" stroke="#15151f" stroke-width="2"/><path d="M18 16h14M18 22h10" stroke="#bfe3ff" stroke-width="3" stroke-linecap="round"/><path d="M30 36v9l3-2 3 2v-9" fill="#ff4f5e" stroke="#15151f" stroke-width="2" stroke-linejoin="round"/></svg>
+      <svg viewBox="0 0 48 48"><path d="M9 10l22-4a4 4 0 0 1 4.6 3.3L40 36 15 41a4 4 0 0 1-4.6-3.2z" fill="#2f8cff" stroke="#15151f" stroke-width="3" stroke-linejoin="round"/><path d="M9 10l22-4 4.5 27L13 37z" fill="#4aa8ff"/><path d="M15 16l14-2.5M16 22l10-1.8" stroke="#cfe8ff" stroke-width="3" stroke-linecap="round"/><path d="M11 37.5l25-4.6 1 4L13 41z" fill="#e8f4ff" stroke="#15151f" stroke-width="2.5" stroke-linejoin="round"/><path d="M28 34l1.5 10 2.5-2.2 3 1.6-1.5-10" fill="#ff4f5e" stroke="#15151f" stroke-width="2" stroke-linejoin="round"/></svg>
       <span class="etq gordo degradado" data-texto="Índice"></span>
     </button>
     <button class="btn-gordo" id="btn-tienda" aria-label="Tienda">
-      <svg viewBox="0 0 48 48"><path d="M16 18c0-6 3-10 8-10s8 4 8 10" fill="none" stroke="#15151f" stroke-width="5" stroke-linecap="round"/><path d="M16 18c0-6 3-10 8-10s8 4 8 10" fill="none" stroke="#ff5a5a" stroke-width="2.5" stroke-linecap="round"/><path d="M7 18h34l-4 22a3 3 0 0 1-3 2H14a3 3 0 0 1-3-2z" fill="#ff4f5e" stroke="#15151f" stroke-width="3" stroke-linejoin="round"/><path d="M8 18h32v5H8z" fill="#ff8a8a" stroke="#15151f" stroke-width="2.5"/></svg>
+      <svg viewBox="0 0 48 48"><path d="M15 19c0-6 4-11 9-11s9 5 9 11" fill="none" stroke="#15151f" stroke-width="6" stroke-linecap="round"/><path d="M15 19c0-6 4-11 9-11s9 5 9 11" fill="none" stroke="#ff6b6b" stroke-width="2.5" stroke-linecap="round"/><path d="M6 19h36l-5 21a3 3 0 0 1-3 2.3H14a3 3 0 0 1-3-2.3z" fill="#ff3d4f" stroke="#15151f" stroke-width="3" stroke-linejoin="round"/><path d="M7 19h34v6H7z" fill="#ff8a8a" stroke="#15151f" stroke-width="2.5"/></svg>
       <span class="etq gordo degradado" data-texto="Tienda"></span>
       <span class="aviso-badge" id="badge-tienda" hidden>!</span>
     </button>
   </div>
 
   <div class="columna" id="col-der">
-    <button class="btn-gordo" id="btn-lanzar" aria-label="Lanzar fruta a un animal">
-      <svg viewBox="0 0 48 48"><circle cx="24" cy="27" r="14" fill="#ff4f5e" stroke="#15151f" stroke-width="3"/><circle cx="19" cy="22" r="4" fill="#ffb3bd"/><path d="M24 13c0-4 2-6 5-7" fill="none" stroke="#15151f" stroke-width="3" stroke-linecap="round"/><path d="M26 12c4-5 10-4 12-1-4 3-9 3-12 1z" fill="#6fe04a" stroke="#15151f" stroke-width="2.5" stroke-linejoin="round"/></svg>
-      <span class="etq gordo degradado" data-texto="¡Lanzar!"></span>
+    <button class="btn-gordo" id="btn-animales" aria-label="Tus animales">
+      <svg viewBox="0 0 48 48"><ellipse cx="24" cy="31" rx="11" ry="9.5" fill="#ff7a1e" stroke="#15151f" stroke-width="3"/><ellipse cx="10.5" cy="19.5" rx="5" ry="6" fill="#ff7a1e" stroke="#15151f" stroke-width="3" transform="rotate(-20 10.5 19.5)"/><ellipse cx="19" cy="11.5" rx="5" ry="6.5" fill="#ff7a1e" stroke="#15151f" stroke-width="3"/><ellipse cx="29" cy="11.5" rx="5" ry="6.5" fill="#ff7a1e" stroke="#15151f" stroke-width="3"/><ellipse cx="37.5" cy="19.5" rx="5" ry="6" fill="#ff7a1e" stroke="#15151f" stroke-width="3" transform="rotate(20 37.5 19.5)"/><ellipse cx="21" cy="28" rx="4" ry="2.5" fill="#ffb27a"/></svg>
+      <span class="etq gordo degradado" data-texto="Animales"></span>
     </button>
   </div>
 
+  <button class="btn-gordo" id="btn-lanzar" aria-label="Lanzar fruta a un animal">
+    <svg viewBox="0 0 48 48"><circle cx="24" cy="27" r="14" fill="#ff4f5e" stroke="#15151f" stroke-width="3"/><circle cx="19" cy="22" r="4" fill="#ffb3bd"/><path d="M24 13c0-4 2-6 5-7" fill="none" stroke="#15151f" stroke-width="3" stroke-linecap="round"/><path d="M26 12c4-5 10-4 12-1-4 3-9 3-12 1z" fill="#6fe04a" stroke="#15151f" stroke-width="2.5" stroke-linejoin="round"/></svg>
+    <span class="etq gordo degradado" data-texto="¡Lanzar!"></span>
+  </button>
+
   <div id="progreso">
-    <div id="coleccion" class="gordo-fila">
-      <svg class="icono" viewBox="0 0 48 48"><circle cx="24" cy="30" r="10" fill="#ff8c1e" stroke="#15151f" stroke-width="3"/><circle cx="12" cy="18" r="5" fill="#ff8c1e" stroke="#15151f" stroke-width="3"/><circle cx="20" cy="11" r="5" fill="#ff8c1e" stroke="#15151f" stroke-width="3"/><circle cx="29" cy="11" r="5" fill="#ff8c1e" stroke="#15151f" stroke-width="3"/><circle cx="37" cy="18" r="5" fill="#ff8c1e" stroke="#15151f" stroke-width="3"/></svg>
+    <div id="coleccion">
+      <svg class="icono" viewBox="0 0 48 48"><path d="M8 16l16-8 16 8v18l-16 8-16-8z" fill="#5fb8ff" stroke="#15151f" stroke-width="3" stroke-linejoin="round"/><path d="M8 16l16 8 16-8M24 24v18" fill="none" stroke="#15151f" stroke-width="3" stroke-linejoin="round"/><path d="M8 16l16-8 16 8-16 8z" fill="#bfe6ff"/><path d="M8 16l16-8 16 8-16 8z" fill="none" stroke="#15151f" stroke-width="3" stroke-linejoin="round"/><path d="M14 15l6-3" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>
       <span class="gordo" id="coleccion-texto"></span>
     </div>
-    <div id="siguiente">
-      <span id="siguiente-texto"></span>
-      <div class="barra"><div id="siguiente-barra"></div></div>
-    </div>
+    <div id="siguiente"><span id="siguiente-texto"></span><div class="barra"><div id="siguiente-barra"></div></div></div>
   </div>
 
   <div id="toast" class="gordo degradado"></div>
@@ -210,11 +189,17 @@ canvas#escena.arrastrando { cursor: grabbing; }
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script>
 (() => {
 "use strict";
 
-/* ---------------------------------------------------------------- datos */
+/* ================================================================ datos */
 const RAREZAS = {
   comun:      { nombre: "Común",      color: 0xb8c2cc, css: "var(--comun)" },
   raro:       { nombre: "Raro",       color: 0x3fa9ff, css: "var(--raro)" },
@@ -222,10 +207,10 @@ const RAREZAS = {
   legendario: { nombre: "Legendario", color: 0xffc93c, css: "var(--legendario)" },
 };
 const ESPECIES = [
-  { id: "pollito",   nombre: "Pollito",    rareza: "comun",      precio: 0,    recompensa: 5,   x: -13.5 },
-  { id: "cerdito",   nombre: "Cerdito",    rareza: "raro",       precio: 60,   recompensa: 15,  x: -4.5 },
-  { id: "zorro",     nombre: "Zorro",      rareza: "epico",      precio: 300,  recompensa: 40,  x: 4.5 },
-  { id: "dragoncito",nombre: "Dragoncito", rareza: "legendario", precio: 1200, recompensa: 120, x: 13.5 },
+  { id: "pollito",    nombre: "Pollito",    rareza: "comun",      precio: 0,    recompensa: 5,   x: -13.5 },
+  { id: "cerdito",    nombre: "Cerdito",    rareza: "raro",       precio: 60,   recompensa: 15,  x: -4.5 },
+  { id: "zorro",      nombre: "Zorro",      rareza: "epico",      precio: 300,  recompensa: 40,  x: 4.5 },
+  { id: "dragoncito", nombre: "Dragoncito", rareza: "legendario", precio: 1200, recompensa: 120, x: 13.5 },
 ];
 const MEJORAS = [
   { id: "auto",   nombre: "Lanzador automático", precio: 150, texto: "Lanza una fruta sola cada 1,5 s." },
@@ -235,7 +220,7 @@ const PROB_CRITICO = 0.1, MULT_CRITICO = 3;
 const EVENTO_CADA = 45, EVENTO_DURA = 12;
 const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* ---------------------------------------------------------------- estado */
+/* ================================================================ estado */
 const estado = { dinero: 0, tuyos: ["pollito"], mejoras: {}, bocados: {}, sonido: true };
 try {
   const g = JSON.parse(localStorage.getItem("comedero-jugoso") || "null");
@@ -248,7 +233,7 @@ function guardar() {
   setTimeout(() => { guardarPendiente = false; try { localStorage.setItem("comedero-jugoso", JSON.stringify(estado)); } catch (e) {} }, 400);
 }
 
-/* ---------------------------------------------------------------- texto gordo */
+/* ================================================================ texto gordo en el HUD */
 function gordo(el, texto) {
   el.textContent = "";
   const s = document.createElement("span"); s.className = "s"; s.setAttribute("aria-hidden", "true"); s.textContent = texto;
@@ -258,7 +243,7 @@ function gordo(el, texto) {
 document.querySelectorAll("[data-texto]").forEach(el => gordo(el, el.dataset.texto));
 const fmt = n => "$" + Math.floor(n).toLocaleString("es-ES");
 
-/* ---------------------------------------------------------------- sonido (sintetizado) */
+/* ================================================================ sonido sintetizado */
 let audio = null;
 function asegurarAudio() {
   if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
@@ -275,12 +260,13 @@ function tono(frec, dur, tipo = "sine", vol = 0.18, retraso = 0, frecFin = null)
 }
 const varia = () => 0.92 + Math.random() * 0.2;
 const sonidos = {
-  lanzar() { tono(380 * varia(), 0.12, "sine", 0.12, 0, 700); },
-  comer()  { const v = varia(); tono(520 * v, 0.07, "square", 0.08, 0, 300 * v); tono(660 * v, 0.09, "sine", 0.14, 0.05, 990 * v); },
-  moneda() { const v = varia(); tono(988 * v, 0.08, "square", 0.07, 0.05); tono(1319 * v, 0.22, "square", 0.07, 0.12); },
-  critico(){ [784, 988, 1175, 1568].forEach((f, i) => tono(f, 0.18, "triangle", 0.12, i * 0.06)); },
+  lanzar()   { tono(380 * varia(), 0.12, "sine", 0.12, 0, 700); },
+  comer()    { const v = varia(); tono(520 * v, 0.07, "square", 0.08, 0, 300 * v); tono(660 * v, 0.09, "sine", 0.14, 0.05, 990 * v); },
+  moneda()   { const v = varia(); tono(988 * v, 0.08, "square", 0.07, 0.05); tono(1319 * v, 0.22, "square", 0.07, 0.12); },
+  critico()  { [784, 988, 1175, 1568].forEach((f, i) => tono(f, 0.18, "triangle", 0.12, i * 0.06)); },
   fanfarria(){ [523, 659, 784, 1047, 1319].forEach((f, i) => tono(f, 0.3, "triangle", 0.13, i * 0.09)); tono(1047, 0.6, "sine", 0.1, 0.5); },
-  error()  { tono(220, 0.15, "square", 0.06, 0, 160); },
+  helada()   { [1568, 1319, 1175, 1568, 2093].forEach((f, i) => tono(f, 0.35, "sine", 0.09, i * 0.08)); },
+  error()    { tono(220, 0.15, "square", 0.06, 0, 160); },
 };
 function pintarIconoSonido() {
   document.getElementById("icono-sonido").innerHTML = estado.sonido
@@ -288,37 +274,121 @@ function pintarIconoSonido() {
     : '<path d="M4 9h4l5-4v14l-5-4H4z" fill="#8a8fa8" stroke="#15151f" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 9l6 6M22 9l-6 6" stroke="#ff4f5e" stroke-width="2.4" stroke-linecap="round"/>';
 }
 
-/* ---------------------------------------------------------------- three.js base */
+/* ================================================================ base three.js */
 const lienzo = document.getElementById("escena");
-const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: "high-performance" });
+const ratio = Math.min(devicePixelRatio, 1.75);
+renderer.setPixelRatio(ratio);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const anisotropia = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
 const escena = new THREE.Scene();
-{
-  const c = document.createElement("canvas"); c.width = 2; c.height = 256;
-  const x = c.getContext("2d"); const g = x.createLinearGradient(0, 0, 0, 256);
-  g.addColorStop(0, "#2f9dff"); g.addColorStop(0.55, "#7fd3ff"); g.addColorStop(1, "#d8f4ff");
-  x.fillStyle = g; x.fillRect(0, 0, 2, 256);
-  escena.background = new THREE.CanvasTexture(c);
+const ruido = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+const css = (hex, k = 0) => { const c = new THREE.Color(hex); if (k > 0) c.lerp(new THREE.Color(0xffffff), k); if (k < 0) c.lerp(new THREE.Color(0x000000), -k); return "#" + c.getHexString(); };
+
+function texCanvas(w, h, dibujar, opc = {}) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  dibujar(c.getContext("2d"), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.anisotropy = anisotropia;
+  if (opc.repetir) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(opc.repetir, opc.repetir); }
+  return t;
 }
-escena.fog = new THREE.Fog(0xbfeaff, 70, 150);
+{
+  // Cielo: azul intenso arriba, casi blanco en el horizonte.
+  escena.background = texCanvas(2, 256, (x) => {
+    const g = x.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, "#1f8fff"); g.addColorStop(0.5, "#6fcaff"); g.addColorStop(1, "#e6f7ff");
+    x.fillStyle = g; x.fillRect(0, 0, 2, 256);
+  });
+}
+escena.fog = new THREE.Fog(0xd2efff, 130, 330);
 
-const camara = new THREE.PerspectiveCamera(45, 1, 0.1, 400);
-const objetivoCam = new THREE.Vector3(0, 3, -2);
-const orbita = { az: 0, polar: 1.08, radio: 40 };
+const camara = new THREE.PerspectiveCamera(42, 1, 0.5, 600);
+const objetivoCam = new THREE.Vector3(8, 2, -6);
+const orbita = { az: -0.45, polar: 1.04, radio: 74 };
 
-escena.add(new THREE.HemisphereLight(0xe6f6ff, 0x7fd65a, 0.62));
-const sol = new THREE.DirectionalLight(0xfff1d6, 0.72);
-sol.position.set(25, 45, 30);
+escena.add(new THREE.HemisphereLight(0xe6f6ff, 0x86d860, 0.62));
+const sol = new THREE.DirectionalLight(0xfff1d6, 0.78);
+sol.position.set(-40, 80, 50);
+sol.target.position.set(0, 0, -10);
 sol.castShadow = true;
 sol.shadow.mapSize.set(2048, 2048);
-Object.assign(sol.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 120 });
-sol.shadow.bias = -0.0008;
-escena.add(sol);
+Object.assign(sol.shadow.camera, { left: -80, right: 80, top: 80, bottom: -80, near: 1, far: 260 });
+sol.shadow.bias = -0.0006;
+escena.add(sol, sol.target);
 
-/* materiales compartidos con aspecto de plástico de juguete */
+/* ================================================================ texturas de bloques con "studs" */
+// Dibuja una rejilla de studs (bultitos de juguete) dentro de un cuadrado.
+function studs(x, x0, y0, tam, n, base, sy = 1) {
+  const c = tam / n;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const cx = x0 + (i + 0.5) * c, cy = y0 + (j + 0.5) * c * sy, r = c * 0.3;
+    x.fillStyle = css(base, -0.16); x.beginPath(); x.ellipse(cx + r * 0.18, cy + r * 0.22 * sy, r, r * sy, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = css(base, 0.12); x.beginPath(); x.ellipse(cx, cy, r, r * sy, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = css(base, 0.32); x.beginPath(); x.ellipse(cx - r * 0.3, cy - r * 0.3 * sy, r * 0.35, r * 0.35 * sy, 0, 0, Math.PI * 2); x.fill();
+  }
+}
+// Cara superior: tablero 2×2 con 2×2 studs por casilla.
+function dibujarSuperficie(x, ox, oy, tam, c1, c2) {
+  const m = tam / 2;
+  [[0, 0, c1], [m, 0, c2], [0, m, c2], [m, m, c1]].forEach(([a, b, c]) => {
+    x.fillStyle = css(c); x.fillRect(ox + a, oy + b, m, m);
+    x.fillStyle = css(c, -0.08); x.fillRect(ox + a, oy + b + m - 3, m, 3); x.fillRect(ox + a + m - 3, oy + b, 3, m);
+    studs(x, ox + a, oy + b, m, 2, c);
+  });
+}
+// Lateral: tierra pixelada (píxeles de 1×1 unidad del mundo) con una "pestaña" de color arriba.
+function dibujarLado(x, ox, oy, w, h, tierra, labio, semilla, franjas) {
+  const pw = w / 8, ph = h / 4;   // cara de 8×4 unidades
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) {
+    let c;
+    if (franjas) c = franjas[(j + Math.floor(ruido(i * 0.37, semilla) * 1.6)) % franjas.length];
+    else { const r = ruido(i + semilla * 13, j + semilla * 7); c = r < 0.62 ? tierra[0] : r < 0.85 ? tierra[1] : tierra[2]; }
+    x.fillStyle = css(c); x.fillRect(ox + i * pw, oy + j * ph, pw + 1, ph + 1);
+    x.fillStyle = css(c, -0.07); x.fillRect(ox + i * pw, oy + j * ph + ph - 3, pw, 3);
+  }
+  if (labio) {
+    for (let i = 0; i < 16; i++) {
+      const alto = ph * (0.35 + Math.floor(ruido(i, semilla + 3) * 3) * 0.22);
+      x.fillStyle = css(labio, -0.05); x.fillRect(ox + i * pw / 2, oy, pw / 2 + 1, alto + 5);
+      x.fillStyle = css(labio); x.fillRect(ox + i * pw / 2, oy, pw / 2 + 1, alto);
+    }
+    x.fillStyle = css(labio, 0.15); x.fillRect(ox, oy, w, 5);
+  }
+}
+// Atlas 256×128: mitad izquierda = lateral, mitad derecha = cara de arriba.
+function atlasBloque(bioma, conLabio, semilla) {
+  return texCanvas(256, 128, (x) => {
+    dibujarLado(x, 0, 0, 128, 128, bioma.tierra, conLabio ? bioma.labio : null, semilla, bioma.franjas);
+    dibujarSuperficie(x, 128, 0, 128, bioma.arriba[0], bioma.arriba[1]);
+  });
+}
+function geoBloque() {
+  const g = new THREE.BoxGeometry(1, 1, 1);
+  const uv = g.attributes.uv;
+  for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) {
+    const i = f * 4 + k;
+    uv.setX(i, uv.getX(i) * 0.49 + 0.005 + (f === 2 ? 0.5 : 0));
+    uv.setY(i, uv.getY(i) * 0.98 + 0.01);
+  }
+  uv.needsUpdate = true;
+  return g;
+}
+const GEO_BLOQUE = geoBloque();
+const BIOMAS = {
+  pasto:    { arriba: [0x63d93a, 0x52c62d], labio: 0x63d93a, tierra: [0x8e5631, 0x7a4627, 0xa1673d] },
+  desierto: { arriba: [0xf6dc92, 0xecd07c], labio: 0xf6dc92, tierra: [0xdcab60, 0xcb974d, 0xe6bb73] },
+  mesa:     { arriba: [0x7fcf45, 0x6dbf38], labio: 0x7fcf45, tierra: [0], franjas: [0xd8703c, 0xe89a52, 0xc4552f, 0xf1c27a, 0xb9472a] },
+  nieve:    { arriba: [0xffffff, 0xe7f2ff], labio: 0xffffff, tierra: [0x8a6a54, 0x775845, 0x9c7c64] },
+};
+// Textura neutra con studs: se tiñe con el color de cada instancia (hojas, piedra, cajas...).
+const TEX_STUD = texCanvas(128, 128, (x) => dibujarSuperficie(x, 0, 0, 128, 0xffffff, 0xe9edf2));
+const MAT_STUD = new THREE.MeshLambertMaterial({ map: TEX_STUD });
+const MAT_LISO = new THREE.MeshLambertMaterial({ color: 0xffffff });
+
+/* ================================================================ utilidades de construcción */
 const cacheMat = new Map();
 function mat(color, extra) {
   const clave = color + (extra ? JSON.stringify(extra) : "");
@@ -328,138 +398,347 @@ function mat(color, extra) {
 const geo = {
   esfera: new THREE.SphereGeometry(1, 28, 18),
   cubo: new THREE.BoxGeometry(1, 1, 1),
-  cilindro: new THREE.CylinderGeometry(1, 1, 1, 24),
+  cilindro: new THREE.CylinderGeometry(1, 1, 1, 28),
   cono: new THREE.ConeGeometry(1, 1, 20),
 };
 function pieza(tipo, color, pos, escala, padre, extra) {
-  const m = new THREE.Mesh(geo[tipo], mat(color, extra));
+  const m = new THREE.Mesh(geo[tipo], extra && extra.isMaterial ? extra : mat(color, extra));
   m.position.set(pos[0], pos[1], pos[2]);
   if (typeof escala === "number") m.scale.setScalar(escala); else m.scale.set(escala[0], escala[1], escala[2]);
-  m.castShadow = true;
+  m.castShadow = true; m.receiveShadow = true;
   padre.add(m);
   return m;
 }
 const aclarar = (hex, k) => new THREE.Color(hex).lerp(new THREE.Color(0xffffff), k).getHex();
 const oscurecer = (hex, k) => new THREE.Color(hex).lerp(new THREE.Color(0x000000), k).getHex();
 
-/* ---------------------------------------------------------------- texturas de sprites */
-function texturaCanvas(w, h, dibujar) {
-  const c = document.createElement("canvas"); c.width = w; c.height = h;
-  dibujar(c.getContext("2d"), w, h);
-  return new THREE.CanvasTexture(c);
+// Cajas instanciadas agrupadas por material: muchas piezas, pocas llamadas de dibujo.
+const lotes = new Map();
+function caja(clave, p, s, c = 0xffffff, r) { if (!lotes.has(clave)) lotes.set(clave, []); lotes.get(clave).push({ p, s, c, r }); }
+function instanciado(geometria, material, lista, sombras = true) {
+  if (!lista.length) return null;
+  const im = new THREE.InstancedMesh(geometria, material, lista.length);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), vp = new THREE.Vector3(), vs = new THREE.Vector3(), col = new THREE.Color();
+  lista.forEach((b, i) => {
+    vp.set(b.p[0], b.p[1], b.p[2]); vs.set(b.s[0], b.s[1], b.s[2]);
+    if (b.q) q.copy(b.q); else q.setFromEuler(e.set(...(b.r || [0, 0, 0])));
+    m4.compose(vp, q, vs); im.setMatrixAt(i, m4); im.setColorAt(i, col.setHex(b.c ?? 0xffffff));
+  });
+  im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+  im.castShadow = sombras; im.receiveShadow = true;
+  escena.add(im);
+  return im;
 }
-const texCorazon = texturaCanvas(64, 64, (x) => {
+
+/* ================================================================ suelo */
+{
+  const tex = texCanvas(128, 128, (x) => dibujarSuperficie(x, 0, 0, 128, 0x6be23e, 0x58cf31), { repetir: 90 });
+  const suelo = new THREE.Mesh(new THREE.PlaneGeometry(720, 720), new THREE.MeshLambertMaterial({ map: tex }));
+  suelo.rotation.x = -Math.PI / 2; suelo.receiveShadow = true; escena.add(suelo);
+
+  // Caminos naranjas a cuadros.
+  const texCamino = texCanvas(128, 128, (x) => dibujarSuperficie(x, 0, 0, 128, 0xffad3d, 0xff9426));
+  texCamino.wrapS = texCamino.wrapT = THREE.RepeatWrapping;
+  function camino(x0, z0, x1, z1) {
+    const w = x1 - x0, d = z1 - z0;
+    const t = texCamino.clone(); t.needsUpdate = true; t.repeat.set(w / 8, d / 8);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshLambertMaterial({ map: t }));
+    m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, 0.03, (z0 + z1) / 2); m.receiveShadow = true; escena.add(m);
+  }
+  camino(-20, 0, 36, 4);   // delante de los pedestales hasta el santuario
+  camino(-2, 4, 2, 16);    // del cesto a los pedestales
+  camino(16, -16, 24, 0);  // hacia el puesto
+
+  // Líneas blancas en el césped.
+  for (const z of [-30, 14, 30]) { const l = new THREE.Mesh(new THREE.PlaneGeometry(70, 0.5), new THREE.MeshBasicMaterial({ color: 0xffffff })); l.rotation.x = -Math.PI / 2; l.position.set(-62, 0.04, z); escena.add(l); }
+}
+
+/* ================================================================ terrazas de bloques */
+function nivelTerreno(x, z) {
+  const dx = Math.max(-30 - x, x - 66, 0);
+  const dz = Math.max(-18 - z, 0);
+  if ((dx === 0 && dz === 0) || z > 70) return 0;
+  const d = Math.hypot(dx, dz);
+  return Math.min(13, Math.floor(d / 8.5) + 1 + (ruido(x, z) > 0.78 ? 1 : 0));
+}
+function biomaEn(x, z) {
+  const dx = Math.max(-30 - x, x - 66, 0), dz = Math.max(-18 - z, 0);
+  const d = Math.hypot(dx, dz) + ruido(x * 0.3, z * 0.3) * 10;
+  if (d < 36) return "pasto";
+  const xx = x + (ruido(z, x) - 0.5) * 30;
+  if (xx < -20) return "desierto";
+  if (xx > 55) return "nieve";
+  return "mesa";
+}
+{
+  const listas = {};
+  for (const b in BIOMAS) listas[b] = { arriba: [], relleno: [] };
+  const deco = [];
+  for (let x = -164; x <= 196; x += 8) for (let z = -196; z <= 76; z += 8) {
+    const h = nivelTerreno(x, z);
+    if (!h || Math.hypot(x - 10, z + 30) > 230) continue;
+    const b = biomaEn(x, z);
+    for (let k = 0; k < h; k++) {
+      const tono = 0.93 + ruido(x + k, z) * 0.07;
+      const c = new THREE.Color(tono, tono, tono).getHex();
+      (k === h - 1 ? listas[b].arriba : listas[b].relleno).push({ p: [x, k * 4 + 2, z], s: [8, 4, 8], c });
+    }
+    // Solo decorar bordes y algunos huecos para que se vean las terrazas.
+    if (ruido(x * 1.7, z * 2.3) < 0.24) deco.push({ x: x + (ruido(x, 9) - 0.5) * 3, y: h * 4, z: z + (ruido(9, z) - 0.5) * 3, b, s: ruido(z, x) });
+  }
+  for (const b in BIOMAS) {
+    instanciado(GEO_BLOQUE, new THREE.MeshLambertMaterial({ map: atlasBloque(BIOMAS[b], true, 1) }), listas[b].arriba);
+    instanciado(GEO_BLOQUE, new THREE.MeshLambertMaterial({ map: atlasBloque(BIOMAS[b], false, 2) }), listas[b].relleno, false);
+  }
+  // Algunos árboles sueltos en el césped de juego.
+  [[-26, 6], [-25, 22], [-34, -6], [44, 22], [58, 10], [-14, 30], [30, 30]].forEach(([x, z], i) => deco.push({ x, y: 0, z, b: "pasto", s: ruido(i, 4) }));
+  for (const d of deco) plantar(d);
+}
+
+function plantar({ x, y, z, b, s }) {
+  if (b === "pasto") {
+    if (s < 0.75) {           // árbol de cubos
+      const t = 1 + s * 0.6;
+      caja("liso", [x, y + 2.5 * t, z], [1.6 * t, 5 * t, 1.6 * t], 0x8a5a32);
+      caja("stud", [x, y + 6 * t, z], [6.5 * t, 3.2 * t, 6.5 * t], 0x52c92f);
+      caja("stud", [x + 0.6, y + 8.2 * t, z - 0.4], [4.2 * t, 2.2 * t, 4.2 * t], 0x64d93b);
+      caja("stud", [x - 2.2 * t, y + 5 * t, z + 2 * t], [2.4 * t, 2 * t, 2.4 * t], 0x46b828);
+    } else {                  // arbusto
+      caja("stud", [x, y + 1, z], [3, 2, 3], 0x4fc22c);
+    }
+  } else if (b === "desierto") {
+    if (s < 0.6) {            // cactus
+      caja("stud", [x, y + 3, z], [1.6, 6, 1.6], 0x4caf3a);
+      caja("stud", [x + 1.4, y + 3.2, z], [1.4, 1, 1], 0x4caf3a);
+      caja("stud", [x + 2, y + 4.4, z], [1, 2.6, 1], 0x4caf3a);
+      caja("stud", [x - 1.3, y + 2.4, z], [1.2, 1, 1], 0x4caf3a);
+      caja("stud", [x - 1.8, y + 3.3, z], [1, 2, 1], 0x4caf3a);
+    } else caja("stud", [x, y + 0.6, z], [2.6, 1.2, 2.6], 0xc9a15c);
+  } else if (b === "mesa") {  // acacia
+    caja("liso", [x, y + 3.5, z], [1, 7, 1], 0x9a6a3c);
+    caja("liso", [x + 1.2, y + 6.4, z], [2.4, 0.8, 0.8], 0x9a6a3c, [0, 0, 0.5]);
+    caja("stud", [x + 1.5, y + 7.4, z], [8, 1.3, 7], 0x6dc13a);
+    caja("stud", [x + 2, y + 8.4, z - 0.5], [5, 1, 4.5], 0x7fd447);
+  } else {                    // pino nevado
+    caja("liso", [x, y + 1.5, z], [1.2, 3, 1.2], 0x6b4a30);
+    [[6, 3.5], [4.6, 5.5], [3.2, 7.5], [1.8, 9.2]].forEach(([w, hy]) => {
+      caja("stud", [x, y + hy, z], [w, 2, w], 0x2f8f4a);
+      caja("stud", [x, y + hy + 1.1, z], [w * 0.86, 0.4, w * 0.86], 0xffffff);
+    });
+  }
+}
+
+/* ================================================================ vallas */
+for (let x = -20; x <= 20; x += 2.5) caja("liso", [x, 0.9, -10], [0.5, 1.8, 0.5], 0xb57a45);
+caja("liso", [0, 1.35, -10], [41, 0.35, 0.3], 0xc98c52);
+caja("liso", [0, 0.7, -10], [41, 0.35, 0.3], 0xc98c52);
+for (let z = 5; z <= 24; z += 2.5) caja("liso", [-8, 0.9, z], [0.5, 1.8, 0.5], 0x9fd8ff);
+caja("liso", [-8, 1.35, 14.5], [0.3, 0.35, 19.5], 0xcfeeff);
+caja("liso", [-8, 0.7, 14.5], [0.3, 0.35, 19.5], 0xcfeeff);
+for (let x = 8; x <= 28; x += 2.5) caja("liso", [x, 0.9, 20], [0.5, 1.8, 0.5], 0xb57a45);
+caja("liso", [18, 1.35, 20], [20.5, 0.35, 0.3], 0xc98c52);
+caja("liso", [18, 0.7, 20], [20.5, 0.35, 0.3], 0xc98c52);
+
+/* ================================================================ texturas de sprites */
+const etiquetas = [];
+function texturaSprite(w, h, dibujar) {
+  const t = texCanvas(w, h, dibujar);
+  etiquetas.push({ tex: t, dibujar });
+  return t;
+}
+const texCorazon = texCanvas(64, 64, (x) => {
   x.fillStyle = "#fff"; x.strokeStyle = "#15151f"; x.lineWidth = 5;
   x.beginPath(); x.moveTo(32, 54); x.bezierCurveTo(4, 36, 6, 10, 22, 10); x.bezierCurveTo(28, 10, 32, 16, 32, 20);
   x.bezierCurveTo(32, 16, 36, 10, 42, 10); x.bezierCurveTo(58, 10, 60, 36, 32, 54); x.closePath(); x.stroke(); x.fill();
 });
-const texChispa = texturaCanvas(64, 64, (x) => {
+const texChispa = texCanvas(64, 64, (x) => {
   const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
   g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.25, "rgba(255,255,255,.9)"); g.addColorStop(1, "rgba(255,255,255,0)");
   x.fillStyle = g; x.fillRect(0, 0, 64, 64);
   x.fillStyle = "#fff"; x.beginPath();
   x.moveTo(32, 0); x.lineTo(36, 28); x.lineTo(64, 32); x.lineTo(36, 36); x.lineTo(32, 64); x.lineTo(28, 36); x.lineTo(0, 32); x.lineTo(28, 28); x.closePath(); x.fill();
 });
-const texBrillo = texturaCanvas(128, 128, (x) => {
+const texBrillo = texCanvas(128, 128, (x) => {
   const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
   g.addColorStop(0, "rgba(255,255,255,.9)"); g.addColorStop(0.4, "rgba(255,255,255,.35)"); g.addColorStop(1, "rgba(255,255,255,0)");
   x.fillStyle = g; x.fillRect(0, 0, 128, 128);
 });
-const etiquetas = [];   // se redibujan cuando terminan de cargar las fuentes
-function etiqueta(lineas) {
-  const dibujar = (x, w) => {
+const texCopo = texCanvas(64, 64, (x) => {
+  x.translate(32, 32); x.strokeStyle = "#fff"; x.lineWidth = 4; x.lineCap = "round";
+  for (let i = 0; i < 6; i++) { x.rotate(Math.PI / 3); x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -26); x.moveTo(0, -15); x.lineTo(-8, -22); x.moveTo(0, -15); x.lineTo(8, -22); x.stroke(); }
+});
+const texEspiral = texCanvas(512, 512, (x) => {
+  x.translate(256, 256);
+  const g = x.createRadialGradient(0, 0, 0, 0, 0, 256);
+  g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.12, "rgba(255,255,255,.9)"); g.addColorStop(0.5, "rgba(255,255,255,.15)"); g.addColorStop(1, "rgba(255,255,255,0)");
+  x.fillStyle = g; x.beginPath(); x.arc(0, 0, 256, 0, Math.PI * 2); x.fill();
+  x.lineCap = "round";
+  for (let brazo = 0; brazo < 5; brazo++) {
+    for (let r = 10; r < 240; r += 3) {
+      const a = brazo * Math.PI * 2 / 5 + r * 0.022, a2 = brazo * Math.PI * 2 / 5 + (r + 4) * 0.022;
+      x.strokeStyle = `rgba(255,255,255,${(1 - r / 240) * 0.9})`; x.lineWidth = 30 * (1 - r / 260) + 2;
+      x.beginPath(); x.moveTo(Math.cos(a) * r, Math.sin(a) * r); x.lineTo(Math.cos(a2) * (r + 4), Math.sin(a2) * (r + 4)); x.stroke();
+    }
+  }
+});
+function dibujarLineas(lineas) {
+  return (x, w) => {
     x.textAlign = "center"; x.lineJoin = "round";
     lineas.forEach((l, i) => {
-      x.font = (i === 0 ? "64px " : "700 46px ") + (i === 0 ? '"Luckiest Guy", Impact, sans-serif' : 'Fredoka, sans-serif');
+      x.font = (i === 0 ? '64px "Luckiest Guy", Impact, sans-serif' : '700 46px Fredoka, sans-serif');
       const y = i === 0 ? 70 : 132;
-      x.lineWidth = 14; x.strokeStyle = "#15151f"; x.strokeText(l.texto, w / 2, y);
+      x.lineWidth = 14; x.strokeStyle = l.borde || "#15151f"; x.strokeText(l.texto, w / 2, y);
       x.fillStyle = l.color; x.fillText(l.texto, w / 2, y);
     });
   };
-  const tex = texturaCanvas(512, 160, dibujar);
-  etiquetas.push({ tex, dibujar });
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-  s.scale.set(7.2, 2.25, 1);
+}
+function etiqueta(lineas, ancho = 7.2) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaSprite(512, 160, dibujarLineas(lineas)), transparent: true, depthWrite: false }));
+  s.scale.set(ancho, ancho * 160 / 512, 1);
   return s;
 }
 
-/* ---------------------------------------------------------------- mundo de bloques */
-function instanciado(geometria, material, lista) {
-  const im = new THREE.InstancedMesh(geometria, material, lista.length);
-  const m4 = new THREE.Matrix4(), col = new THREE.Color();
-  lista.forEach((b, i) => {
-    m4.makeScale(b.s[0], b.s[1], b.s[2]); m4.setPosition(b.p[0], b.p[1], b.p[2]);
-    im.setMatrixAt(i, m4); im.setColorAt(i, col.setHex(b.c));
-  });
-  im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
-  return im;
-}
-const CESPED = [0x62d63c, 0x4cba2c], CAMINO = [0xffaa3c, 0xff9326], TIERRA = [0x965c34, 0x7f4a28, 0xa86a3c];
+/* ================================================================ santuario de cristal */
+const santuario = { grupo: new THREE.Group(), anillos: [], vortices: [], centro: new THREE.Vector3(44, 0, -10) };
 {
-  const suelo = [];
-  for (let i = -11; i <= 11; i++) for (let j = -4; j <= 9; j++) {
-    const x = i * 4, z = j * 4;
-    const camino = (j === 0 && Math.abs(i) <= 4) || (i === 0 && j >= 0 && j <= 3);
-    const par = (i + j) & 1;
-    suelo.push({ p: [x, -0.5, z], s: [4, 1, 4], c: camino ? CAMINO[par] : CESPED[par] });
-  }
-  const s = instanciado(geo.cubo, new THREE.MeshLambertMaterial({ color: 0xffffff }), suelo);
-  s.receiveShadow = true; escena.add(s);
-
-  // Terrazas escalonadas detrás: césped arriba, tierra "pixelada" debajo.
-  const bloques = [];
-  const ruido = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
-  for (let i = -14; i <= 14; i++) for (let fila = 0; fila < 6; fila++) {
-    const x = i * 4, z = -20 - fila * 4;
-    const nivel = fila + 1 + (ruido(i, fila) > 0.72 ? 1 : 0) + (Math.abs(i) > 9 ? 1 : 0);
-    for (let k = 0; k < nivel; k++) {
-      const arriba = k === nivel - 1;
-      const c = arriba ? CESPED[(i + fila) & 1] : TIERRA[Math.floor(ruido(i * 3 + k, fila * 7) * 3)];
-      bloques.push({ p: [x, k * 2.5 + 1.25, z], s: [4, 2.5, 4], c });
+  const S = santuario, g = S.grupo; g.position.copy(S.centro); escena.add(g);
+  // Montón de bloques de piedra, hielo y oro.
+  const montones = [];
+  for (let capa = 0; capa < 8; capa++) {
+    const n = 22 - capa * 2.4, radio = 11 - capa * 1.25;
+    for (let k = 0; k < n; k++) {
+      const a = ruido(capa, k) * Math.PI * 2, r = Math.sqrt(ruido(k, capa + 5)) * radio;
+      const t = 2.2 + ruido(k * 3, capa) * 2.4, tipo = ruido(capa * 7, k * 11);
+      const c = tipo < 0.55 ? [0x8f97a5, 0xa9b1bd, 0x747c8a][k % 3] : tipo < 0.85 ? 0x9fdcff : 0xf2c94c;
+      montones.push({ p: [S.centro.x + Math.cos(a) * r, capa * 2 + t / 2, S.centro.z + Math.sin(a) * r], s: [t, t, t], c, r: [ruido(k, 1) * 0.5, ruido(k, 2) * 3, ruido(k, 3) * 0.5] });
     }
   }
-  // Paredes laterales para enmarcar.
-  for (const lado of [-1, 1]) for (let j = -4; j <= 9; j++) {
-    const nivel = 2 + (j < 0 ? 2 : 0) + (ruido(lado * 5, j) > 0.6 ? 1 : 0);
-    for (let k = 0; k < nivel; k++) bloques.push({ p: [lado * 48, k * 2.5 + 1.25, j * 4], s: [4, 2.5, 4], c: k === nivel - 1 ? CESPED[(j & 1)] : TIERRA[k % 3] });
-  }
-  const t = instanciado(geo.cubo, new THREE.MeshLambertMaterial({ color: 0xffffff }), bloques);
-  t.castShadow = true; t.receiveShadow = true; escena.add(t);
+  instanciado(geo.cubo, MAT_STUD, montones);
 
-  // Árboles de cubos.
-  const arboles = [[-30, -24], [-18, -28], [-6, -36], [10, -32], [22, -26], [34, -30], [-40, -40], [40, -20], [-44, 8], [44, 20], [28, -44], [-24, -44]];
-  for (const [x, z] of arboles) {
-    const i = Math.round(x / 4), fila = Math.round((-20 - z) / 4);
-    let base = 0;
-    if (z <= -20) base = (fila + 1 + (ruido(i, fila) > 0.72 ? 1 : 0) + (Math.abs(i) > 9 ? 1 : 0)) * 2.5;
-    else if (Math.abs(x) >= 44) base = 5;
-    const g = new THREE.Group(); g.position.set(x, base, z);
-    pieza("cubo", 0x8a5a32, [0, 2, 0], [1.2, 4, 1.2], g);
-    pieza("cubo", 0x5fd23b, [0, 4.8, 0], [4.2, 2.4, 4.2], g);
-    pieza("cubo", 0x4cbc2e, [0.4, 6.4, -0.3], [2.8, 1.8, 2.8], g);
-    pieza("cubo", 0x73e04a, [-1.2, 5.2, 1.4], [1.6, 1.4, 1.6], g);
-    escena.add(g);
+  // Cristales de hielo apuntando hacia fuera.
+  const cristales = [];
+  const arriba = new THREE.Vector3(0, 1, 0);
+  for (let k = 0; k < 44; k++) {
+    const a = ruido(k, 21) * Math.PI * 2, alto = ruido(k, 22) * 14, r = Math.max(1, 10 - alto * 0.6) * (0.6 + ruido(k, 23) * 0.5);
+    const p = new THREE.Vector3(S.centro.x + Math.cos(a) * r, alto + 1.5, S.centro.z + Math.sin(a) * r);
+    const dir = new THREE.Vector3(Math.cos(a) * r, alto * 0.6 + 6, Math.sin(a) * r).normalize();
+    const largo = 3 + ruido(k, 24) * 5;
+    cristales.push({ p: [p.x, p.y, p.z], s: [0.9 + ruido(k, 25), largo, 0.9 + ruido(k, 26)], c: ruido(k, 27) < 0.25 ? 0xe9f8ff : 0x7fd0ff, q: new THREE.Quaternion().setFromUnitVectors(arriba, dir) });
   }
+  instanciado(new THREE.OctahedronGeometry(1, 0), new THREE.MeshPhongMaterial({ color: 0xffffff, emissive: 0x2a8ee8, emissiveIntensity: 0.55, shininess: 120, specular: 0xffffff, transparent: true, opacity: 0.88 }), cristales);
 
-  // Valla de madera alrededor de la zona de pedestales.
-  const valla = [];
-  for (let x = -20; x <= 20; x += 2.5) valla.push({ p: [x, 0.8, -10], s: [0.5, 1.6, 0.5], c: 0xb57a45 });
-  valla.push({ p: [0, 1.2, -10], s: [41, 0.35, 0.3], c: 0xc98c52 });
-  valla.push({ p: [0, 0.6, -10], s: [41, 0.35, 0.3], c: 0xc98c52 });
-  const v = instanciado(geo.cubo, new THREE.MeshLambertMaterial({ color: 0xffffff }), valla);
-  v.castShadow = true; escena.add(v);
-
-  // Nubes de cubos.
-  window.__nubes = [];
-  for (let n = 0; n < 7; n++) {
-    const g = new THREE.Group();
-    g.position.set(-80 + n * 26 + ruido(n, 1) * 10, 34 + ruido(n, 2) * 10, -60 - ruido(n, 3) * 30);
-    for (let k = 0; k < 4; k++) pieza("cubo", 0xffffff, [k * 3 - 4.5, (k % 2) * 1.2, ruido(n, k) * 2], [4 + ruido(k, n) * 3, 2.5, 3], g, { emissive: 0x99aabb, shininess: 5 });
-    escena.add(g); window.__nubes.push(g);
+  // Corona de cuchillas doradas.
+  const cuchillas = [];
+  for (let k = 0; k < 16; k++) {
+    const a = k / 16 * Math.PI * 2 + ruido(k, 31) * 0.2;
+    const inclina = 0.5 + ruido(k, 32) * 0.5, largo = 9 + ruido(k, 33) * 8;
+    const dir = new THREE.Vector3(Math.cos(a) * Math.sin(inclina), Math.cos(inclina), Math.sin(a) * Math.sin(inclina));
+    const base = new THREE.Vector3(S.centro.x + Math.cos(a) * 5, 13, S.centro.z + Math.sin(a) * 5);
+    const p = base.addScaledVector(dir, largo / 2);
+    const q = new THREE.Quaternion().setFromUnitVectors(arriba, dir);
+    q.multiply(new THREE.Quaternion().setFromAxisAngle(arriba, a));
+    cuchillas.push({ p: [p.x, p.y, p.z], s: [2.2, largo, 0.5], c: k % 3 === 0 ? 0x9fdcff : 0xffd34d, q });
   }
+  instanciado(geo.cubo, new THREE.MeshPhongMaterial({ map: TEX_STUD, emissive: 0x7a5a10, emissiveIntensity: 0.6, shininess: 60 }), cuchillas);
+
+  // Anillos verdes brillantes.
+  [[8.5, 3.5, 0.15], [11.5, 7, -0.22], [9.5, 11, 0.3], [13.5, 2, -0.08]].forEach(([r, y, tilt], i) => {
+    const anillo = new THREE.Mesh(new THREE.TorusGeometry(r, 0.32, 10, 96), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xc6ff4a : 0x8dff3c }));
+    anillo.position.set(0, y, 0); anillo.rotation.x = Math.PI / 2 + tilt; g.add(anillo);
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(r, 1.4, 8, 96), new THREE.MeshBasicMaterial({ color: 0x8dff3c, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false }));
+    anillo.add(halo);
+    S.anillos.push({ m: anillo, vel: (i % 2 ? -1 : 1) * (0.4 + i * 0.15), tilt });
+  });
+
+  // Vórtice: espirales que giran siempre de cara a la cámara.
+  [[34, 0x9a6bff, 0.5, 0.5], [22, 0xd2b8ff, 0.55, -0.9], [11, 0xffffff, 0.7, 1.6]].forEach(([tam, color, op, vel]) => {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texEspiral, color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false }));
+    s.position.set(S.centro.x - 2, 24, S.centro.z - 4); s.scale.set(tam, tam, 1); escena.add(s);
+    S.vortices.push({ s, vel });
+  });
+  const auraVortice = new THREE.Sprite(new THREE.SpriteMaterial({ map: texBrillo, color: 0x5a3cff, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+  auraVortice.position.set(S.centro.x - 2, 24, S.centro.z - 4.5); auraVortice.scale.set(60, 60, 1); escena.add(auraVortice);
+
+  const l1 = new THREE.PointLight(0x7fd8ff, 1.6, 45); l1.position.set(0, 10, 6); g.add(l1);
+  const l2 = new THREE.PointLight(0xc28bff, 1.2, 50); l2.position.set(-2, 24, 2); g.add(l2);
+  const cartel = etiqueta([{ texto: "Santuario", color: "#9fe8ff" }, { texto: "de cristal", color: "#ffffff" }], 9);
+  cartel.position.set(S.centro.x, 4, S.centro.z + 14); escena.add(cartel);
 }
 
-/* ---------------------------------------------------------------- animales */
+/* ================================================================ máquina de hielo y cartel del evento */
+const maquina = { grupo: new THREE.Group(), nucleo: null };
+let cartelEvento = null, textoEvento = { titulo: "EVENTO", linea: "" };
+{
+  const g = maquina.grupo; g.position.set(-22, 0, 10); escena.add(g);
+  pieza("cilindro", 0xeaf6ff, [0, 0.7, 0], [3.6, 1.4, 3.6], g);
+  pieza("cilindro", 0x3fa9ff, [0, 1.55, 0], [3.7, 0.35, 3.7], g);
+  maquina.nucleo = pieza("cilindro", 0, [0, 4, 0], [1.3, 4.4, 1.3], g, new THREE.MeshBasicMaterial({ color: 0x9fe6ff }));
+  const vidrio = pieza("cilindro", 0, [0, 4, 0], [3, 4.6, 3], g, new THREE.MeshPhongMaterial({ color: 0xbfeaff, transparent: true, opacity: 0.4, shininess: 120, specular: 0xffffff, emissive: 0x1a6ea8, emissiveIntensity: 0.3 }));
+  vidrio.castShadow = false;
+  pieza("cilindro", 0xeaf6ff, [0, 6.6, 0], [3.4, 0.9, 3.4], g);
+  pieza("cilindro", 0x3fa9ff, [0, 7.1, 0], [3.5, 0.3, 3.5], g);
+  pieza("esfera", 0xeaf6ff, [0, 7.2, 0], [3, 1.4, 3], g);
+  // Copo de nieve en el frontal.
+  const texFrente = texCanvas(128, 128, (x) => {
+    x.fillStyle = "#3fa9ff"; x.beginPath(); x.arc(64, 64, 60, 0, Math.PI * 2); x.fill();
+    x.drawImage(texCopo.image, 14, 14, 100, 100);
+  });
+  const frente = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshBasicMaterial({ map: texFrente, transparent: true }));
+  frente.position.set(0, 0.75, 3.65); g.add(frente);
+  // Consola con pantalla al lado.
+  pieza("cubo", 0x6b7790, [5.2, 1.1, 0.5], [3.4, 2.2, 2.4], g);
+  pieza("cubo", 0, [5.2, 1.6, 1.71], [2.6, 1.2, 0.05], g, new THREE.MeshBasicMaterial({ color: 0x5ff0c8 }));
+  pieza("cubo", 0xff4f5e, [4.3, 2.35, 0.6], [0.5, 0.3, 0.5], g);
+  pieza("cubo", 0xffc93c, [5.3, 2.35, 0.6], [0.5, 0.3, 0.5], g);
+  // Poste con cartel que se redibuja con la cuenta atrás.
+  pieza("cubo", 0x8a5a32, [9, 2.5, 0], [0.5, 5, 0.5], g);
+  const dibujarCartel = (x, w, h) => {
+    x.clearRect(0, 0, w, h);
+    x.fillStyle = "rgba(21,21,31,.78)"; x.beginPath(); x.roundRect ? x.roundRect(8, 96, w - 16, 70, 18) : x.rect(8, 96, w - 16, 70); x.fill();
+    x.textAlign = "center"; x.lineJoin = "round";
+    x.font = '84px "Luckiest Guy", Impact, sans-serif';
+    x.lineWidth = 16; x.strokeStyle = "#15151f"; x.strokeText(textoEvento.titulo, w / 2, 82);
+    const gr = x.createLinearGradient(0, 10, 0, 85); gr.addColorStop(0, "#c8f4ff"); gr.addColorStop(1, "#2fb4ff");
+    x.fillStyle = gr; x.fillText(textoEvento.titulo, w / 2, 82);
+    x.font = '700 40px Fredoka, sans-serif'; x.fillStyle = "#ffffff"; x.fillText(textoEvento.linea, w / 2, 145);
+  };
+  const tex = texturaSprite(640, 176, dibujarCartel);
+  cartelEvento = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  cartelEvento.scale.set(10, 2.75, 1); cartelEvento.position.set(-13, 6.6, 10); escena.add(cartelEvento);
+  cartelEvento.userData.redibujar = () => { dibujarCartel(tex.image.getContext("2d"), 640, 176); tex.needsUpdate = true; };
+}
+
+/* ================================================================ puesto de vender */
+const puesto = new THREE.Group();
+{
+  const g = puesto; g.position.set(20, 0, -18); escena.add(g);
+  const madera = 0xc98c52;
+  caja("stud", [20, 1.2, -16.6], [8, 2.4, 2.6], madera);
+  caja("stud", [20, 2.5, -16.6], [8.4, 0.3, 3], 0xe3a865);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) caja("liso", [20 + sx * 3.8, 2.8, -18 + sz * 1.4], [0.4, 5.6, 0.4], 0x8a5a32);
+  const rayas = texCanvas(128, 64, (x) => { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? "#ffffff" : "#ff3d4f"; x.fillRect(i * 16, 0, 16, 64); } });
+  const toldo = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.4, 4.4), new THREE.MeshLambertMaterial({ map: rayas }));
+  toldo.position.set(0, 5.9, 0.2); toldo.rotation.x = 0.28; toldo.castShadow = true; g.add(toldo);
+  for (let i = 0; i < 9; i++) {  // flecos del toldo
+    const f = pieza("cono", i % 2 ? 0xffffff : 0xff3d4f, [-4.2 + i * 1.05, 5.15, 2.45], [0.52, 0.7, 0.2], g); f.rotation.x = Math.PI;
+  }
+  [[18, 0xff4650], [19.4, 0xff9a28], [21, 0x8ee04a], [22.3, 0xb46eff]].forEach(([x, c]) => caja("stud", [x, 3.1, -16.4], [1, 1, 1], c));
+  const letrero = etiqueta([{ texto: "VENDER", color: "#ff3d4f", borde: "#ffffff" }], 8);
+  letrero.position.set(20, 8.4, -18); escena.add(letrero);
+  g.traverse(o => { if (o.isMesh) o.userData.tienda = true; });
+}
+
+/* ================================================================ nubes */
+const nubes = [];
+for (let n = 0; n < 9; n++) {
+  const g = new THREE.Group();
+  g.position.set(-150 + n * 38 + ruido(n, 1) * 14, 60 + ruido(n, 2) * 16, -120 - ruido(n, 3) * 60);
+  for (let k = 0; k < 4; k++) pieza("cubo", 0xffffff, [k * 4 - 6, (k % 2) * 1.6, ruido(n, k) * 3], [6 + ruido(k, n) * 4, 3, 5], g, { emissive: 0xa9bccc, shininess: 5 });
+  g.traverse(o => { o.castShadow = false; });
+  escena.add(g); nubes.push(g);
+}
+
+/* ================================================================ animales */
 function ojo(padre, x, y, z, r) {
   const g = new THREE.Group(); g.position.set(x, y, z); padre.add(g);
   pieza("esfera", 0xffffff, [0, 0, 0], r, g);
@@ -470,14 +749,13 @@ function ojo(padre, x, y, z, r) {
 function mofletes(padre, cx, cy, cz, sep, r) {
   for (const s of [-1, 1]) pieza("esfera", 0xff8caa, [cx + s * sep, cy, cz], [r, r * 0.7, r * 0.5], padre, { transparent: true, opacity: 0.7 });
 }
-// Todos miran hacia +Z. Devuelven { cabeza, ojos }.
 const constructores = {
   pollito(g) {
     const b = 0xffdc46, a = 0xff8228;
     pieza("esfera", b, [0, 0, 0], 1.5, g);
     pieza("esfera", aclarar(b, 0.55), [0, -0.2, 0.6], 1.1, g);
     const cab = new THREE.Group(); cab.position.set(0, 2.25, 0.3); g.add(cab);
-    const cabeza = pieza("esfera", b, [0, 0, 0], 1.42, cab);
+    pieza("esfera", b, [0, 0, 0], 1.42, cab);
     const ojos = [ojo(cab, -0.58, 0.12, 1.05, 0.42), ojo(cab, 0.58, 0.12, 1.05, 0.42)];
     mofletes(cab, 0, -0.42, 1.12, 0.95, 0.3);
     const pico = pieza("cono", a, [0, -0.32, 1.5], [0.32, 0.6, 0.32], cab); pico.rotation.x = Math.PI / 2;
@@ -545,86 +823,96 @@ const constructores = {
   },
 };
 
-/* ---------------------------------------------------------------- pedestales */
-const animales = [];       // los que existen en escena
-const pedestales = {};     // por id de especie
-const clicables = [];
-
+/* ================================================================ pedestales */
+const animales = [], pedestales = {}, clicables = [];
 function crearPedestal(esp) {
   const r = RAREZAS[esp.rareza];
   const grupo = new THREE.Group(); grupo.position.set(esp.x, 0, -4); escena.add(grupo);
-  const base = pieza("cilindro", 0xf2f2fb, [0, 0.55, 0], [3.1, 1.1, 3.1], grupo); base.receiveShadow = true;
-  pieza("cilindro", r.color, [0, 1.13, 0], [3.25, 0.12, 3.25], grupo, { emissive: r.color, emissiveIntensity: 0.25 });
-
-  // Anillo de rareza con rombos que giran.
+  pieza("cilindro", 0xf2f2fb, [0, 0.55, 0], [3.1, 1.1, 3.1], grupo);
+  pieza("cilindro", r.color, [0, 1.13, 0], [3.25, 0.12, 3.25], grupo, { emissive: r.color, emissiveIntensity: 0.3 });
   const anillo = new THREE.Group(); anillo.position.y = 1.3; grupo.add(anillo);
-  const toro = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.11, 8, 64), new THREE.MeshBasicMaterial({ color: r.color })); toro.rotation.x = Math.PI / 2; anillo.add(toro);
+  const toro = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.12, 8, 64), new THREE.MeshBasicMaterial({ color: r.color })); toro.rotation.x = Math.PI / 2; anillo.add(toro);
   const rombo = new THREE.OctahedronGeometry(0.28);
-  const nRombos = esp.rareza === "comun" ? 0 : esp.rareza === "raro" ? 4 : 6;
+  const nRombos = { comun: 0, raro: 4, epico: 6, legendario: 8 }[esp.rareza];
   for (let k = 0; k < nRombos; k++) {
-    const m = new THREE.Mesh(rombo, new THREE.MeshBasicMaterial({ color: aclarar(r.color, 0.3) }));
+    const m = new THREE.Mesh(rombo, new THREE.MeshBasicMaterial({ color: aclarar(r.color, 0.35) }));
     const a = k / nRombos * Math.PI * 2; m.position.set(Math.cos(a) * 3.4, 0.25, Math.sin(a) * 3.4); anillo.add(m);
   }
   const halo = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshBasicMaterial({ map: texBrillo, color: r.color, transparent: true, opacity: esp.rareza === "comun" ? 0.25 : 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
   halo.rotation.x = -Math.PI / 2; halo.position.y = 1.2; grupo.add(halo);
 
-  // Silueta misteriosa mientras está bloqueado.
   const misterio = new THREE.Group(); misterio.position.y = 3.6; grupo.add(misterio);
-  const sombra = { color: 0x1b1d2e, transparent: true, opacity: 0.55 };
-  pieza("esfera", 0, [0, 0, 0], 1.5, misterio, sombra).material = mat(0x1b1d2e, sombra);
-  pieza("esfera", 0, [0, 2.2, 0.4], 1.4, misterio, sombra).material = mat(0x1b1d2e, sombra);
-  const interrogacion = etiqueta([{ texto: "?", color: "#ffffff" }]); interrogacion.position.y = 2.2; interrogacion.scale.set(6, 1.9, 1); misterio.add(interrogacion);
-  const precio = etiqueta([{ texto: esp.nombre, color: "#9aa0ba" }, { texto: fmt(esp.precio), color: "#ffc93c" }]);
+  const sombra = new THREE.MeshPhongMaterial({ color: 0x1b1d2e, transparent: true, opacity: 0.55 });
+  pieza("esfera", 0, [0, 0, 0], 1.5, misterio, sombra);
+  pieza("esfera", 0, [0, 2.2, 0.4], 1.4, misterio, sombra);
+  const interrogacion = etiqueta([{ texto: "?", color: "#ffffff" }], 6); interrogacion.position.y = 2.2; misterio.add(interrogacion);
+  const precio = etiqueta([{ texto: esp.nombre, color: "#c3c8dc" }, { texto: fmt(esp.precio), color: "#ffc93c" }]);
   precio.position.y = 6.4; misterio.add(precio);
-  misterio.traverse(o => { if (o.isMesh) clicables.push(o); o.userData.bloqueado = esp.id; });
-
+  misterio.traverse(o => { o.userData.bloqueado = esp.id; if (o.isMesh) clicables.push(o); });
   pedestales[esp.id] = { grupo, anillo, misterio };
 }
 ESPECIES.forEach(crearPedestal);
 
 function crearAnimal(esp, conEntrada) {
-  const ped = pedestales[esp.id];
-  ped.misterio.visible = false;
+  pedestales[esp.id].misterio.visible = false;
   const raiz = new THREE.Group(); raiz.position.set(esp.x, 1.2, -4); escena.add(raiz);
   const salto = new THREE.Group(); raiz.add(salto);
   const cuerpo = new THREE.Group(); cuerpo.position.y = 2.3; salto.add(cuerpo);
   const partes = constructores[esp.id](cuerpo);
   cuerpo.traverse(o => { if (o.isMesh) { o.userData.animal = esp.id; clicables.push(o); } });
-
   const r = RAREZAS[esp.rareza];
   const cartel = etiqueta([{ texto: esp.nombre, color: "#" + r.color.toString(16).padStart(6, "0") }, { texto: fmt(esp.recompensa) + " / bocado", color: "#7dff5c" }]);
   cartel.position.y = 7.6; raiz.add(cartel);
-
-  if (esp.rareza === "legendario") {
-    const luz = new THREE.PointLight(0xffd25a, 1.3, 14); luz.position.set(0, 4, 2); raiz.add(luz);
-  }
-
-  const a = {
-    esp, raiz, salto, cuerpo, partes, cartel,
-    fase: Math.random() * 6, pop: null, entrada: conEntrada ? 0 : null,
-    proxParpadeo: 1 + Math.random() * 3, parpadeo: 0, proxChispa: 0,
-  };
+  if (esp.rareza === "legendario") { const luz = new THREE.PointLight(0xffd25a, 1.3, 14); luz.position.set(0, 4, 2); raiz.add(luz); }
+  const a = { esp, raiz, salto, cuerpo, partes, fase: Math.random() * 6, pop: null, entrada: conEntrada ? 0 : null, proxParpadeo: 1 + Math.random() * 3, parpadeo: 0, proxChispa: 0 };
   if (conEntrada) salto.scale.setScalar(0.001);
   animales.push(a);
   return a;
 }
 
-/* ---------------------------------------------------------------- cesto y frutas */
-const cesto = new THREE.Group(); cesto.position.set(0, 0, 9); escena.add(cesto);
+/* ================================================================ cesto y personaje */
 {
-  const c = pieza("cilindro", 0xb3733f, [0, 0.9, 0], [2, 1.8, 2], cesto); c.receiveShadow = true;
-  pieza("cilindro", 0x8a5530, [0, 1.85, 0], [2.15, 0.25, 2.15], cesto);
-  for (let k = 0; k < 4; k++) pieza("cilindro", 0x9a6034, [0, 0.35 + k * 0.42, 0], [2.03, 0.08, 2.03], cesto);
+  const g = new THREE.Group(); g.position.set(-4, 0, 13); escena.add(g);
+  pieza("cilindro", 0xb3733f, [0, 0.9, 0], [2, 1.8, 2], g);
+  pieza("cilindro", 0x8a5530, [0, 1.85, 0], [2.15, 0.25, 2.15], g);
+  for (let k = 0; k < 4; k++) pieza("cilindro", 0x9a6034, [0, 0.35 + k * 0.42, 0], [2.03, 0.08, 2.03], g);
   const cols = [0xff4650, 0xff9a28, 0x8ee04a, 0xb46eff, 0xff6fae];
-  for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2; pieza("esfera", cols[k % cols.length], [Math.cos(a) * 1.05, 2.15 + (k % 2) * 0.25, Math.sin(a) * 1.05], 0.55, cesto); }
-  pieza("esfera", 0xff4650, [0, 2.6, 0], 0.6, cesto);
-  const cartelCesto = etiqueta([{ texto: "Frutas", color: "#ffec78" }]); cartelCesto.position.y = 4.6; cartelCesto.scale.set(5.5, 1.7, 1); cesto.add(cartelCesto);
-  cesto.traverse(o => { if (o.isMesh) { o.userData.cesto = true; clicables.push(o); } });
+  for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2; pieza("esfera", cols[k % cols.length], [Math.cos(a) * 1.05, 2.15 + (k % 2) * 0.25, Math.sin(a) * 1.05], 0.55, g); }
+  pieza("esfera", 0xff4650, [0, 2.6, 0], 0.6, g);
+  g.traverse(o => { if (o.isMesh) { o.userData.cesto = true; clicables.push(o); } });
+}
+const personaje = { raiz: new THREE.Group(), brazo: null, mano: null, lanzando: 0 };
+{
+  const P = personaje, g = P.raiz; g.position.set(1, 0, 13); g.rotation.y = Math.PI; escena.add(g);
+  const piel = 0xffcf96, chaqueta = 0x2f7df0, pantalon = 0x26357a;
+  for (const s of [-1, 1]) pieza("cubo", pantalon, [s * 0.5, 1, 0], [0.95, 2, 1], g);
+  pieza("cubo", chaqueta, [0, 3, 0], [2, 2, 1], g);
+  pieza("cubo", 0xffffff, [0, 3, 0.51], [0.5, 2, 0.02], g);
+  pieza("cubo", chaqueta, [-1.5, 3, 0], [1, 2, 1], g);
+  const brazo = new THREE.Group(); brazo.position.set(1.5, 3.9, 0); g.add(brazo);
+  pieza("cubo", chaqueta, [0, -0.9, 0], [1, 2, 1], brazo);
+  const mano = new THREE.Object3D(); mano.position.set(0, -2, 0.3); brazo.add(mano);
+  const texCara = texCanvas(64, 64, (x) => {
+    x.fillStyle = "#ffcf96"; x.fillRect(0, 0, 64, 64);
+    x.fillStyle = "#15151f"; x.fillRect(18, 22, 7, 10); x.fillRect(39, 22, 7, 10);
+    x.lineWidth = 4; x.strokeStyle = "#15151f"; x.beginPath(); x.arc(32, 36, 12, 0.2 * Math.PI, 0.8 * Math.PI); x.stroke();
+  });
+  const mPiel = new THREE.MeshLambertMaterial({ color: piel }), mCara = new THREE.MeshLambertMaterial({ map: texCara });
+  const cabeza = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 1.5), [mPiel, mPiel, mPiel, mPiel, mCara, mPiel]);
+  cabeza.position.set(0, 4.75, 0); cabeza.castShadow = true; g.add(cabeza);
+  pieza("cubo", 0x6b3f22, [0, 5.6, -0.1], [1.65, 0.4, 1.7], g);
+  pieza("cubo", 0x6b3f22, [0, 5.1, -0.75], [1.65, 1.1, 0.25], g);
+  pieza("cubo", 0xffc93c, [0, 5.95, -0.05], [1.2, 0.35, 1.2], g);
+  P.brazo = brazo; P.mano = mano;
 }
 const COLORES_FRUTA = [0xff4650, 0xff9a28, 0x8ee04a, 0xb46eff, 0xff6fae];
 const frutas = [];
 
-/* ---------------------------------------------------------------- partículas */
+/* ================================================================ instancias acumuladas (árboles, vallas, puesto) */
+instanciado(geo.cubo, MAT_STUD, lotes.get("stud") || []);
+instanciado(geo.cubo, MAT_LISO, lotes.get("liso") || []);
+
+/* ================================================================ partículas */
 const particulas = [];
 const matsParticula = new Map();
 function matParticula(tex, color, aditivo) {
@@ -636,8 +924,9 @@ function particula(pos, opc) {
   const s = new THREE.Sprite(matParticula(opc.tex || texChispa, opc.color ?? 0xffffff, opc.aditivo ?? true).clone());
   s.position.copy(pos);
   const tam = opc.tam ?? 0.6; s.scale.set(tam, tam, 1);
+  if (opc.giro) s.material.rotation = Math.random() * 6;
   escena.add(s);
-  particulas.push({ s, v: opc.v || new THREE.Vector3(), vida: opc.vida ?? 0.8, max: opc.vida ?? 0.8, g: opc.g ?? -14, tam, crece: opc.crece ?? false });
+  particulas.push({ s, v: opc.v || new THREE.Vector3(), vida: opc.vida ?? 0.8, max: opc.vida ?? 0.8, g: opc.g ?? -14, tam, giro: opc.giro || 0 });
 }
 function rafaga(pos, n, opc) {
   for (let i = 0; i < n; i++) {
@@ -646,7 +935,7 @@ function rafaga(pos, n, opc) {
   }
 }
 
-/* ---------------------------------------------------------------- HUD */
+/* ================================================================ HUD */
 const $ = id => document.getElementById(id);
 function pintarDinero(pop) {
   gordo($("dinero"), fmt(estado.dinero));
@@ -660,10 +949,7 @@ function pintarProgreso() {
     const falta = Math.max(0, sig.precio - estado.dinero);
     $("siguiente-texto").textContent = falta > 0 ? `Siguiente: ${sig.nombre} · te faltan ${fmt(falta)}` : `¡Ya puedes comprar el ${sig.nombre}!`;
     $("siguiente-barra").style.width = Math.min(100, estado.dinero / sig.precio * 100) + "%";
-  } else {
-    $("siguiente-texto").textContent = "¡Colección completa!";
-    $("siguiente-barra").style.width = "100%";
-  }
+  } else { $("siguiente-texto").textContent = "¡Colección completa!"; $("siguiente-barra").style.width = "100%"; }
   const asequible = ESPECIES.some(e => !estado.tuyos.includes(e.id) && estado.dinero >= e.precio) || MEJORAS.some(m => !estado.mejoras[m.id] && estado.dinero >= m.precio);
   $("badge-tienda").hidden = !asequible;
 }
@@ -679,8 +965,9 @@ function numeroFlotante(pos3d, texto, clase) {
   flotantes.push({ el, pos: pos3d.clone(), t: 0, dx: (Math.random() - 0.5) * 60 });
 }
 
-/* ---------------------------------------------------------------- jugabilidad */
+/* ================================================================ jugabilidad */
 let objetivoRonda = 0;
+const tmp = new THREE.Vector3();
 function lanzar(animal) {
   if (!animal) {
     const tuyos = animales.filter(a => a.entrada === null);
@@ -691,41 +978,38 @@ function lanzar(animal) {
   const color = dorada ? 0xffc93c : COLORES_FRUTA[Math.floor(Math.random() * COLORES_FRUTA.length)];
   const m = new THREE.Mesh(geo.esfera, mat(color, dorada ? { emissive: 0x664400 } : undefined));
   m.scale.setScalar(0.55); m.castShadow = true;
-  const hoja = pieza("cono", 0x5fd23b, [0, 1.1, 0], [0.4, 0.6, 0.2], m);
-  hoja.castShadow = false;
-  const inicio = new THREE.Vector3(0, 3.2, 9);
+  pieza("cono", 0x5fd23b, [0, 1.1, 0], [0.4, 0.6, 0.2], m).castShadow = false;
+  personaje.lanzando = 0.001;
+  personaje.mano.getWorldPosition(tmp);
+  const inicio = tmp.clone().add(new THREE.Vector3(0, 1.6, -0.6));
   m.position.copy(inicio); escena.add(m);
   frutas.push({ m, inicio, animal, t: 0, dur: 0.6, color, giro: new THREE.Vector3(Math.random() * 10, Math.random() * 10, 0) });
   sonidos.lanzar();
   rafaga(inicio, 5, { color: 0xffec78, vel: 4, vida: 0.4, tam: 0.5 });
   ocultarPista();
 }
-const tmp = new THREE.Vector3();
 function comer(fruta) {
-  const a = fruta.animal;
-  const esp = a.esp;
+  const a = fruta.animal, esp = a.esp;
   const critico = Math.random() < PROB_CRITICO;
-  const enEvento = eventoActivo();
-  let ganancia = esp.recompensa * (estado.mejoras.dorada ? 2 : 1) * (enEvento ? 2 : 1) * (critico ? MULT_CRITICO : 1);
+  const ganancia = esp.recompensa * (estado.mejoras.dorada ? 2 : 1) * (eventoActivo() ? 2 : 1) * (critico ? MULT_CRITICO : 1);
   estado.dinero += ganancia;
   estado.bocados[esp.id] = (estado.bocados[esp.id] || 0) + 1;
   guardar();
-
   a.partes.cabeza.getWorldPosition(tmp);
   a.pop = { t: 0, fuerza: critico ? 0.38 : 0.22 };
   rafaga(tmp, critico ? 22 : 10, { tex: texCorazon, color: 0xff6f9e, aditivo: false, vel: 7, vida: 0.9, tam: 0.75, g: -10 });
   rafaga(tmp, critico ? 30 : 8, { color: critico ? 0xffc93c : fruta.color, vel: critico ? 12 : 7, vida: 0.6, tam: 0.7 });
   const arriba = tmp.clone().add(new THREE.Vector3(0, 2.2, 0));
-  if (critico) {
-    numeroFlotante(arriba, "¡CRÍTICO! +" + fmt(ganancia), "critico oro");
-    sonidos.critico(); temblor = reducido ? 0 : 0.25;
-  } else {
-    numeroFlotante(arriba, "+" + fmt(ganancia), "verde");
-  }
+  if (critico) { numeroFlotante(arriba, "¡CRÍTICO! +" + fmt(ganancia), "critico oro"); sonidos.critico(); temblor = reducido ? 0 : 0.25; }
+  else numeroFlotante(arriba, "+" + fmt(ganancia), "verde");
   sonidos.comer(); sonidos.moneda();
   pintarDinero(true);
 }
-
+const rayos = [];
+function rayo(x, color) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3.2, 40, 24, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  m.position.set(x, 20, -4); escena.add(m); rayos.push({ m, t: 0 });
+}
 function comprar(id) {
   const esp = ESPECIES.find(e => e.id === id), mej = MEJORAS.find(m => m.id === id);
   const precio = esp ? esp.precio : mej.precio;
@@ -733,28 +1017,19 @@ function comprar(id) {
   estado.dinero -= precio;
   if (esp) {
     estado.tuyos.push(id);
-    const a = crearAnimal(esp, true);
-    a.partes.cabeza.getWorldPosition(tmp);
+    crearAnimal(esp, true);
     const c = RAREZAS[esp.rareza].color;
     rafaga(new THREE.Vector3(esp.x, 4, -4), 50, { color: c, vel: 14, vida: 1.1, tam: 0.9, g: -8 });
     rafaga(new THREE.Vector3(esp.x, 4, -4), 20, { tex: texCorazon, color: 0xff6f9e, aditivo: false, vel: 9, vida: 1, tam: 0.8 });
     rayo(esp.x, c);
     toast("¡Nuevo: " + esp.nombre + " " + RAREZAS[esp.rareza].nombre + "!", 2200);
     temblor = reducido ? 0 : 0.3;
-  } else {
-    estado.mejoras[id] = true;
-    toast("¡" + mej.nombre + "!", 1800);
-  }
+  } else { estado.mejoras[id] = true; toast("¡" + mej.nombre + "!", 1800); }
   sonidos.fanfarria();
   guardar(); pintarDinero(true); cerrarPanel();
 }
-const rayos = [];
-function rayo(x, color) {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3.2, 40, 24, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-  m.position.set(x, 20, -4); escena.add(m); rayos.push({ m, t: 0 });
-}
 
-/* evento con hora */
+/* evento con hora: nevada mágica */
 const inicioPartida = performance.now() / 1000;
 const tiempoEvento = () => (performance.now() / 1000 - inicioPartida) % (EVENTO_CADA + EVENTO_DURA);
 const eventoActivo = () => tiempoEvento() >= EVENTO_CADA;
@@ -763,14 +1038,13 @@ function pintarEvento() {
   const t = tiempoEvento(), activo = t >= EVENTO_CADA;
   const restante = Math.ceil(activo ? EVENTO_CADA + EVENTO_DURA - t : EVENTO_CADA - t);
   const mmss = Math.floor(restante / 60) + ":" + String(restante % 60).padStart(2, "0");
-  gordo($("evento-titulo"), activo ? "¡LLUVIA DORADA! ×2" : "EVENTO");
-  $("evento-cuenta").textContent = activo ? "Termina en " + mmss : "Lluvia dorada en " + mmss;
-  $("evento").classList.toggle("activo", activo);
-  if (activo && !eventoAntes) { toast("¡Lluvia dorada! Todo ×2", 2000); sonidos.fanfarria(); }
+  textoEvento = activo ? { titulo: "¡NEVADA! ×2", linea: "TERMINA EN " + mmss } : { titulo: "EVENTO", linea: "PRÓXIMA NEVADA EN " + mmss };
+  cartelEvento.userData.redibujar();
+  if (activo && !eventoAntes) { toast("¡Nevada mágica! Todo ×2", 2000); sonidos.helada(); }
   eventoAntes = activo;
 }
 
-/* ---------------------------------------------------------------- paneles */
+/* ================================================================ paneles */
 function abrirPanel(tipo) {
   const cuerpo = $("panel-cuerpo"); cuerpo.textContent = "";
   if (tipo === "tienda") {
@@ -783,16 +1057,17 @@ function abrirPanel(tipo) {
     MEJORAS.forEach(m => r2.appendChild(tarjetaCompra(m.id, m.nombre, null, m.texto, m.precio, !!estado.mejoras[m.id])));
     const n = document.createElement("p"); n.className = "nota"; n.textContent = "Todo se compra con el dinero del juego. Tu progreso se guarda en este navegador."; cuerpo.appendChild(n);
   } else {
-    gordo($("panel-titulo"), "Índice");
+    const soloTuyos = tipo === "animales";
+    gordo($("panel-titulo"), soloTuyos ? "Tus animales" : "Índice");
     const r = document.createElement("div"); r.className = "rejilla"; cuerpo.appendChild(r);
-    ESPECIES.forEach(e => {
+    ESPECIES.filter(e => !soloTuyos || estado.tuyos.includes(e.id)).forEach(e => {
       const tuyo = estado.tuyos.includes(e.id), rz = RAREZAS[e.rareza];
       const t = document.createElement("div"); t.className = "tarjeta" + (tuyo ? "" : " bloqueada");
-      t.innerHTML = `<span class="nombre"></span><span class="chip" style="background:${rz.css}"></span><span class="dato"></span>`;
-      t.querySelector(".nombre").textContent = tuyo ? e.nombre : "???";
-      t.querySelector(".chip").textContent = rz.nombre;
-      t.querySelector(".dato").textContent = tuyo ? `Bocados: ${estado.bocados[e.id] || 0}` : `Se desbloquea por ${fmt(e.precio)}`;
-      r.appendChild(t);
+      const n = document.createElement("span"); n.className = "nombre"; n.textContent = tuyo ? e.nombre : "???";
+      const c = document.createElement("span"); c.className = "chip"; c.style.background = rz.css; c.textContent = rz.nombre;
+      const d = document.createElement("span"); d.className = "dato";
+      d.textContent = tuyo ? `${fmt(e.recompensa)} por bocado · ${estado.bocados[e.id] || 0} bocados` : `Se desbloquea por ${fmt(e.precio)}`;
+      t.append(n, c, d); r.appendChild(t);
     });
   }
   $("velo").hidden = false;
@@ -813,15 +1088,19 @@ function tarjetaCompra(id, nombre, rareza, dato, precio, tuyo) {
 function cerrarPanel() { $("velo").hidden = true; }
 $("cerrar").onclick = cerrarPanel;
 $("velo").addEventListener("click", e => { if (e.target.id === "velo") cerrarPanel(); });
-addEventListener("keydown", e => { if (e.key === "Escape") cerrarPanel(); if (e.key === " " && $("velo").hidden && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); asegurarAudio(); lanzar(); } });
+addEventListener("keydown", e => {
+  if (e.key === "Escape") cerrarPanel();
+  if (e.key === " " && $("velo").hidden && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); asegurarAudio(); lanzar(); }
+});
 $("btn-tienda").onclick = () => { asegurarAudio(); abrirPanel("tienda"); };
 $("btn-indice").onclick = () => { asegurarAudio(); abrirPanel("indice"); };
+$("btn-animales").onclick = () => { asegurarAudio(); abrirPanel("animales"); };
 $("btn-lanzar").onclick = () => { asegurarAudio(); lanzar(); };
 $("btn-sonido").onclick = () => { estado.sonido = !estado.sonido; asegurarAudio(); pintarIconoSonido(); guardar(); };
 let pistaOculta = false;
 function ocultarPista() { if (!pistaOculta) { pistaOculta = true; $("pista").style.opacity = 0; } }
 
-/* ---------------------------------------------------------------- cámara: arrastrar para girar, rueda o pellizco para acercar */
+/* ================================================================ cámara */
 const punteros = new Map();
 let arrastre = null, distPellizco = 0;
 lienzo.addEventListener("pointerdown", e => {
@@ -837,15 +1116,15 @@ lienzo.addEventListener("pointermove", e => {
   punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (punteros.size === 2) {
     const [a, b] = [...punteros.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
-    orbita.radio = THREE.MathUtils.clamp(orbita.radio * distPellizco / Math.max(d, 1), 22, 60); distPellizco = d; return;
+    orbita.radio = THREE.MathUtils.clamp(orbita.radio * distPellizco / Math.max(d, 1), 28, 110); distPellizco = d; return;
   }
   if (!arrastre) return;
   const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
   arrastre.movido += Math.abs(dx) + Math.abs(dy);
   if (arrastre.movido > 6) {
     lienzo.classList.add("arrastrando");
-    orbita.az = THREE.MathUtils.clamp(orbita.az - dx * 0.006, -1.0, 1.0);
-    orbita.polar = THREE.MathUtils.clamp(orbita.polar - dy * 0.004, 0.75, 1.32);
+    orbita.az = THREE.MathUtils.clamp(orbita.az - dx * 0.006, -1.2, 1.0);
+    orbita.polar = THREE.MathUtils.clamp(orbita.polar - dy * 0.004, 0.7, 1.3);
   }
 });
 function soltar(e) {
@@ -856,33 +1135,45 @@ function soltar(e) {
 }
 lienzo.addEventListener("pointerup", soltar);
 lienzo.addEventListener("pointercancel", e => { punteros.delete(e.pointerId); arrastre = null; });
-lienzo.addEventListener("wheel", e => { e.preventDefault(); orbita.radio = THREE.MathUtils.clamp(orbita.radio * (1 + Math.sign(e.deltaY) * 0.08), 22, 60); }, { passive: false });
+lienzo.addEventListener("wheel", e => { e.preventDefault(); orbita.radio = THREE.MathUtils.clamp(orbita.radio * (1 + Math.sign(e.deltaY) * 0.08), 28, 110); }, { passive: false });
 
+puesto.traverse(o => { if (o.isMesh) clicables.push(o); });
 const rayoClic = new THREE.Raycaster(), ndc = new THREE.Vector2();
 function tocar(x, y) {
   ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
   rayoClic.setFromCamera(ndc, camara);
-  const hit = rayoClic.intersectObjects(clicables, false).find(h => h.object.visible && (h.object.userData.animal || h.object.userData.cesto || (h.object.userData.bloqueado && pedestales[h.object.userData.bloqueado].misterio.visible)));
+  const hit = rayoClic.intersectObjects(clicables, false).find(h => {
+    const u = h.object.userData;
+    return u.animal || u.cesto || u.tienda || (u.bloqueado && pedestales[u.bloqueado].misterio.visible);
+  });
   if (!hit) return;
   const u = hit.object.userData;
   if (u.animal) { const a = animales.find(a => a.esp.id === u.animal); if (a && a.entrada === null) lanzar(a); }
   else if (u.cesto) lanzar();
-  else if (u.bloqueado) abrirPanel("tienda");
+  else abrirPanel("tienda");
 }
 
-/* ---------------------------------------------------------------- bucle */
+/* ================================================================ resplandor (bloom) */
+let compositor = null;
+if (THREE.EffectComposer && THREE.UnrealBloomPass) {
+  compositor = new THREE.EffectComposer(renderer);
+  compositor.addPass(new THREE.RenderPass(escena, camara));
+  compositor.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.5, 0.4, 0.92));
+}
+
+/* ================================================================ bucle */
 const facilidad = {
   elastica: t => t === 0 ? 0 : t === 1 ? 1 : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * (2 * Math.PI / 3)) + 1,
   atras: t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); },
   quad: t => 1 - (1 - t) * (1 - t),
 };
-let temblor = 0, ultimo = performance.now(), acumAuto = 0, acumLluvia = 0;
+let temblor = 0, ultimo = performance.now(), acumAuto = 0, acumNieve = 0, acumSantuario = 0;
 
 function redimensionar() {
   renderer.setSize(innerWidth, innerHeight, false);
+  if (compositor) { compositor.setPixelRatio(ratio); compositor.setSize(innerWidth, innerHeight); }
   camara.aspect = innerWidth / innerHeight;
-  // En pantallas estrechas, alejar para que quepan los cuatro pedestales.
-  camara.fov = camara.aspect < 1 ? 58 : 45;
+  camara.fov = camara.aspect < 1 ? 56 : 42;
   camara.updateProjectionMatrix();
 }
 addEventListener("resize", redimensionar);
@@ -891,9 +1182,8 @@ function cuadro(ahora) {
   const dt = Math.min(0.05, (ahora - ultimo) / 1000); ultimo = ahora;
   const t = ahora / 1000;
 
-  // cámara
   const anchoVisible = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2)) * camara.aspect;
-  const r = Math.max(orbita.radio, 19 / anchoVisible);
+  const r = Math.max(orbita.radio, 20 / anchoVisible);
   camara.position.set(
     objetivoCam.x + r * Math.sin(orbita.polar) * Math.sin(orbita.az),
     objetivoCam.y + r * Math.cos(orbita.polar),
@@ -901,12 +1191,34 @@ function cuadro(ahora) {
   if (temblor > 0) { temblor = Math.max(0, temblor - dt); camara.position.x += (Math.random() - 0.5) * temblor * 2; camara.position.y += (Math.random() - 0.5) * temblor * 2; }
   camara.lookAt(objetivoCam);
 
-  // anillos
   for (const id in pedestales) {
     const p = pedestales[id];
     p.anillo.rotation.y += dt * 0.8;
     if (p.misterio.visible) p.misterio.position.y = 3.6 + Math.sin(t * 1.5) * 0.25;
   }
+
+  // santuario
+  for (const a of santuario.anillos) { a.m.rotation.z += a.vel * dt; a.m.rotation.x = Math.PI / 2 + a.tilt + Math.sin(t * 0.7 + a.vel) * 0.06; }
+  for (const v of santuario.vortices) v.s.material.rotation += v.vel * dt;
+  if (!reducido) {
+    acumSantuario += dt;
+    while (acumSantuario > 0.06) {
+      acumSantuario -= 0.06;
+      const a = Math.random() * Math.PI * 2, rr = 3 + Math.random() * 10;
+      const c = [0xffffff, 0x9fe6ff, 0xffd34d, 0xc6ff4a][Math.floor(Math.random() * 4)];
+      particula(new THREE.Vector3(santuario.centro.x + Math.cos(a) * rr, 2 + Math.random() * 12, santuario.centro.z + Math.sin(a) * rr), { color: c, v: new THREE.Vector3(0, 2.5 + Math.random() * 2, 0), g: 0, vida: 1.6, tam: 0.9 + Math.random() * 0.8 });
+    }
+  }
+  maquina.nucleo.material.color.setHSL(0.54, 1, 0.72 + Math.sin(t * 3) * 0.1);
+
+  // personaje: respira y lanza
+  personaje.raiz.position.y = Math.abs(Math.sin(t * 2)) * 0.06;
+  if (personaje.lanzando > 0) {
+    personaje.lanzando += dt / 0.35;
+    const u = Math.min(1, personaje.lanzando);
+    personaje.brazo.rotation.x = -Math.sin(u * Math.PI) * 2.6;
+    if (u >= 1) { personaje.lanzando = 0; personaje.brazo.rotation.x = 0; }
+  } else personaje.brazo.rotation.x = Math.sin(t * 2) * 0.08;
 
   // animales
   for (const a of animales) {
@@ -914,11 +1226,7 @@ function cuadro(ahora) {
     a.salto.position.y = Math.sin(t * 2.6 + a.fase) * amp + amp;
     const respira = 1 + Math.sin(t * 5.2 + a.fase) * 0.025;
     let escala = 1;
-    if (a.entrada !== null) {
-      a.entrada += dt / 0.7;
-      escala = facilidad.atras(Math.min(1, a.entrada));
-      if (a.entrada >= 1) a.entrada = null;
-    }
+    if (a.entrada !== null) { a.entrada += dt / 0.7; escala = facilidad.atras(Math.min(1, a.entrada)); if (a.entrada >= 1) a.entrada = null; }
     if (a.pop) {
       a.pop.t += dt;
       const pico = 1 + a.pop.fuerza;
@@ -927,35 +1235,26 @@ function cuadro(ahora) {
       else a.pop = null;
     }
     a.salto.scale.set(escala / Math.sqrt(respira), escala * respira, escala / Math.sqrt(respira));
-
-    // mirar a la cámara (suave)
     const deseo = Math.atan2(camara.position.x - a.raiz.position.x, camara.position.z - a.raiz.position.z);
     a.raiz.rotation.y += (deseo - a.raiz.rotation.y) * Math.min(1, dt * 3);
-
-    // parpadeo
     a.proxParpadeo -= dt;
     if (a.proxParpadeo <= 0) { a.parpadeo = 0.14; a.proxParpadeo = 2 + Math.random() * 3.5; }
     if (a.parpadeo > 0) a.parpadeo = Math.max(0, a.parpadeo - dt);
-    const ojoY = a.parpadeo > 0 ? 0.12 : 1;
-    a.partes.ojos.forEach(o => o.scale.y = ojoY);
-
+    a.partes.ojos.forEach(o => o.scale.y = a.parpadeo > 0 ? 0.12 : 1);
     if (a.partes.cola) a.partes.cola.rotation.y = Math.sin(t * 4 + a.fase) * 0.35;
     if (a.partes.alas) a.partes.alas.forEach((w, i) => w.rotation.z = (i ? -1 : 1) * (Math.sin(t * 9) * 0.35 - 0.1));
-
-    // chispas permanentes según rareza
     const ritmo = { comun: 0, raro: 0, epico: 0.35, legendario: 0.12 }[a.esp.rareza];
     if (ritmo && a.entrada === null) {
       a.proxChispa -= dt;
       if (a.proxChispa <= 0) {
         a.proxChispa = ritmo;
         const ang = Math.random() * Math.PI * 2, rr = 2.5 + Math.random();
-        particula(new THREE.Vector3(a.raiz.position.x + Math.cos(ang) * rr, 2 + Math.random() * 3, a.raiz.position.z + Math.sin(ang) * rr),
-          { color: RAREZAS[a.esp.rareza].color, v: new THREE.Vector3(0, 1.6, 0), g: 0, vida: 1.4, tam: 0.55 });
+        particula(new THREE.Vector3(a.raiz.position.x + Math.cos(ang) * rr, 2 + Math.random() * 3, a.raiz.position.z + Math.sin(ang) * rr), { color: RAREZAS[a.esp.rareza].color, v: new THREE.Vector3(0, 1.6, 0), g: 0, vida: 1.4, tam: 0.55 });
       }
     }
   }
 
-  // frutas en vuelo
+  // frutas
   for (let i = frutas.length - 1; i >= 0; i--) {
     const f = frutas[i];
     f.t += dt / f.dur;
@@ -974,19 +1273,18 @@ function cuadro(ahora) {
     p.vida -= dt;
     if (p.vida <= 0) { escena.remove(p.s); p.s.material.dispose(); particulas.splice(i, 1); continue; }
     p.v.y += p.g * dt; p.s.position.addScaledVector(p.v, dt);
+    if (p.giro) p.s.material.rotation += p.giro * dt;
     const k = p.vida / p.max;
     p.s.material.opacity = Math.min(1, k * 2);
     const tam = p.tam * (0.4 + 0.6 * k); p.s.scale.set(tam, tam, 1);
   }
-
-  // rayos de compra
   for (let i = rayos.length - 1; i >= 0; i--) {
-    const r = rayos[i]; r.t += dt / 1.2;
-    r.m.material.opacity = 0.6 * (1 - r.t); r.m.scale.x = r.m.scale.z = 1 - r.t * 0.6;
-    if (r.t >= 1) { escena.remove(r.m); rayos.splice(i, 1); }
+    const ry = rayos[i]; ry.t += dt / 1.2;
+    ry.m.material.opacity = 0.6 * (1 - ry.t); ry.m.scale.x = ry.m.scale.z = 1 - ry.t * 0.6;
+    if (ry.t >= 1) { escena.remove(ry.m); rayos.splice(i, 1); }
   }
 
-  // números flotantes (proyectados a pantalla)
+  // números flotantes
   for (let i = flotantes.length - 1; i >= 0; i--) {
     const f = flotantes[i]; f.t += dt / 0.95;
     tmp.copy(f.pos).project(camara);
@@ -998,26 +1296,24 @@ function cuadro(ahora) {
     if (f.t >= 1) { f.el.remove(); flotantes.splice(i, 1); }
   }
 
-  // nubes
-  for (const n of window.__nubes) { n.position.x += dt * 1.2; if (n.position.x > 110) n.position.x = -110; }
+  for (const n of nubes) { n.position.x += dt * 1.5; if (n.position.x > 200) n.position.x = -200; }
 
-  // lanzador automático
   if (estado.mejoras.auto) { acumAuto += dt; if (acumAuto >= 1.5) { acumAuto = 0; lanzar(); } }
 
-  // evento: lluvia de chispas doradas
-  if (eventoActivo() && !reducido) {
-    acumLluvia += dt;
-    while (acumLluvia > 0.03) {
-      acumLluvia -= 0.03;
-      particula(new THREE.Vector3((Math.random() - 0.5) * 60, 22, -14 + Math.random() * 28), { color: 0xffc93c, v: new THREE.Vector3(0, -9, 0), g: 0, vida: 2.4, tam: 0.7 });
+  // nevada mágica
+  if (eventoActivo()) {
+    acumNieve += dt;
+    while (acumNieve > (reducido ? 0.2 : 0.025)) {
+      acumNieve -= reducido ? 0.2 : 0.025;
+      particula(new THREE.Vector3(objetivoCam.x + (Math.random() - 0.5) * 80, 26, objetivoCam.z + (Math.random() - 0.5) * 50), { tex: texCopo, color: 0xffffff, aditivo: false, v: new THREE.Vector3((Math.random() - 0.5) * 2, -5, 0), g: 0, vida: 5, tam: 0.9, giro: 1.5 });
     }
   }
 
-  renderer.render(escena, camara);
+  if (compositor) compositor.render(); else renderer.render(escena, camara);
   requestAnimationFrame(cuadro);
 }
 
-/* ---------------------------------------------------------------- arranque */
+/* ================================================================ arranque */
 ESPECIES.forEach(e => { if (estado.tuyos.includes(e.id)) crearAnimal(e, false); });
 pintarIconoSonido(); pintarDinero(false); pintarEvento();
 setInterval(pintarEvento, 250);
