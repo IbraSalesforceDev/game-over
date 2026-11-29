@@ -29,15 +29,15 @@ def leer(nombre: str) -> str:
 
 
 def main() -> None:
-    modulos = "".join(item("ModuleScript", n, fuente=leer(f"{n}.lua")) for n in ("ModeloJugoso", "Mascotas", "Escenario"))
+    modulos = "".join(item("ModuleScript", n, fuente=leer(f"{n}.lua")) for n in ("ModeloJugoso", "Mascotas", "Escenario", "InterfazJugosa"))
     xml = (
         '<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" '
         'xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">\n'
         + item("Workspace", "Workspace")
         + item("ReplicatedStorage", "ReplicatedStorage", modulos)
-        + item("ServerScriptService", "ServerScriptService", item("Script", "MundoJugoso", fuente=leer("mundo-servidor.lua")))
+        + item("ServerScriptService", "ServerScriptService", item("Script", "Escaparate", fuente=leer("ejemplo-escaparate.lua")))
         + item("StarterPlayer", "StarterPlayer",
-               item("StarterPlayerScripts", "StarterPlayerScripts", item("LocalScript", "HUDJugoso", fuente=leer("hud-cliente.lua"))))
+               item("StarterPlayerScripts", "StarterPlayerScripts", item("LocalScript", "InterfazMuestra", fuente=leer("ejemplo-interfaz.lua"))))
         + "</roblox>\n"
     )
     viejo = AQUI / "ComederoJugoso.rbxlx"

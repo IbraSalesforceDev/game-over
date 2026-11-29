@@ -1,38 +1,39 @@
 --[[
-	Mascotas: skins de animales cabezones y coloridos, más el catálogo de especies.
+	Mascotas: skins de animales en estilo voxel (todo bloques) y catálogo de rarezas.
 
 	Dónde va: ModuleScript en ReplicatedStorage, con el nombre "Mascotas" (junto a "ModeloJugoso").
 	Uso:      local Mascotas = require(game.ReplicatedStorage.Mascotas)
-	          local modelo, cabeza, zona = Mascotas.construir("zorro", Vector3.new(0, 5, 0))
+	          local modelo, cabeza = Mascotas.construir("jirafa", Vector3.new(0, 0, 0))
 
-	Todas miran hacia -Z (el "delante" de Roblox). Cada skin sigue la misma receta:
-	cuerpo + cabeza enorme + ojos con brillo + mofletes + 1-2 rasgos exagerados (cresta,
-	orejas, cola, cuernos) que hacen reconocible la silueta.
+	Receta del estilo (ver references/estilo-visual.md):
+	  - Solo bloques (Part de caja). Nada de esferas: lo redondo se insinúa con escalones.
+	  - Proporciones del animal real, un poco simplificadas; cabeza algo más grande de lo normal.
+	  - Ojos de píxel: bloque negro pequeño con un píxel blanco de brillo.
+	  - Los dibujos (manchas, rayas, caparazón) son bloques finos pegados a la superficie.
+	  - SmoothPlastic, sin neón. 15-45 piezas.
+	Todas miran hacia -Z y se apoyan en el suelo: "origen" es el punto entre las patas.
 ]]
 
 local MJ = require(script.Parent:WaitForChild("ModeloJugoso"))
 
 local Mascotas = {}
 
+-- Colores de las tarjetas y textos de cada rareza (los usa también InterfazJugosa).
 Mascotas.RAREZAS = {
-	comun = { nombre = "Común", color = MJ.Rareza.Comun, chispas = 0 },
-	raro = { nombre = "Raro", color = MJ.Rareza.Raro, chispas = 0 },
-	epico = { nombre = "Épico", color = MJ.Rareza.Epico, chispas = 4 },
-	legendario = { nombre = "Legendario", color = MJ.Rareza.Legendario, chispas = 10 },
-	mitico = { nombre = "Mítico", color = MJ.Rareza.Mitico, chispas = 16 },
+	comun = { orden = 1, nombre = "Común", color = Color3.fromRGB(190, 194, 204) },
+	no_comun = { orden = 2, nombre = "No común", color = Color3.fromRGB(80, 200, 70) },
+	raro = { orden = 3, nombre = "Raro", color = Color3.fromRGB(50, 130, 240) },
+	epico = { orden = 4, nombre = "Épico", color = Color3.fromRGB(160, 70, 240) },
+	legendario = { orden = 5, nombre = "Legendario", color = Color3.fromRGB(255, 160, 30) },
+	mitico = { orden = 6, nombre = "Mítico", color = Color3.fromRGB(240, 60, 90) },
 }
 
--- Catálogo compartido por servidor y cliente (precios, recompensas, orden en el índice).
 Mascotas.ESPECIES = {
-	{ id = "pollito", nombre = "Pollito", rareza = "comun", precio = 0, recompensa = 5 },
-	{ id = "cerdito", nombre = "Cerdito", rareza = "raro", precio = 60, recompensa = 15 },
-	{ id = "zorro", nombre = "Zorro", rareza = "epico", precio = 300, recompensa = 40 },
-	{ id = "dragoncito", nombre = "Dragoncito", rareza = "legendario", precio = 1200, recompensa = 120 },
-}
-
-Mascotas.MEJORAS = {
-	{ id = "auto", nombre = "Lanzador automático", precio = 150, texto = "Lanza una fruta sola cada 1,5 s." },
-	{ id = "dorada", nombre = "Fruta dorada", precio = 800, texto = "Todas las recompensas ×2." },
+	{ id = "pollito", nombre = "Pollito", rareza = "comun", ingreso = 5 },
+	{ id = "cerdito", nombre = "Cerdito", rareza = "no_comun", ingreso = 12 },
+	{ id = "tortuga", nombre = "Tortuga", rareza = "raro", ingreso = 30 },
+	{ id = "jirafa", nombre = "Jirafa", rareza = "epico", ingreso = 75 },
+	{ id = "zorro", nombre = "Zorro", rareza = "legendario", ingreso = 200 },
 }
 
 function Mascotas.especie(id)
@@ -42,143 +43,200 @@ function Mascotas.especie(id)
 	return nil
 end
 
-local P, E, C, W = MJ.parte, MJ.elipsoide, MJ.cilindro, MJ.cuna
-local function bola(m, nombre, diam, color, cf, extra)
-	local props = { Name = nombre, Shape = Enum.PartType.Ball, Size = Vector3.new(diam, diam, diam), Color = color, CFrame = cf, Parent = m }
-	if extra then for k, v in pairs(extra) do props[k] = v end end
-	return P(props)
+-- Devuelve una función B(nombre, pos, tam, color) que coloca bloques relativos a cf dentro de m.
+local function kit(m, cf)
+	return function(nombre, pos, tam, color)
+		return MJ.bloque(m, cf, pos, tam, color, nombre)
+	end
+end
+
+-- Ojo de píxel en la cara delantera de una cabeza. x = separación, y = altura, z = cara delantera.
+local function ojos(B, x, y, z, tam)
+	local t = tam or 0.28
+	local lista = {}
+	for _, s in ipairs({ -1, 1 }) do
+		table.insert(lista, B("Ojo", Vector3.new(s * x, y, z - 0.02), Vector3.new(t, t * 1.15, 0.08), MJ.Paleta.Negro))
+		B("Brillo", Vector3.new(s * x + t * 0.22, y + t * 0.25, z - 0.06), Vector3.new(t * 0.35, t * 0.35, 0.04), MJ.Paleta.Blanco)
+	end
+	return lista
 end
 
 local constructores = {}
 
 function constructores.pollito(m, cf)
-	local b, a = Color3.fromRGB(255, 220, 70), Color3.fromRGB(255, 130, 40)
-	local cuerpo = bola(m, "Cuerpo", 3, b, cf)
-	bola(m, "Tripa", 2.2, MJ.aclarar(b, 0.55), cf * CFrame.new(0, -0.2, -0.6))
-	local cc = cf * CFrame.new(0, 2.25, -0.3)
-	local cabeza = bola(m, "Cabeza", 2.85, b, cc)
-	local ojos = { MJ.ojo(m, cc * CFrame.new(-0.58, 0.12, -1.05), 0.84), MJ.ojo(m, cc * CFrame.new(0.58, 0.12, -1.05), 0.84) }
-	MJ.mofletes(m, cc, 0.95, 0.6, -1.12)
-	P({ Name = "Pico", Size = Vector3.new(0.7, 0.35, 0.6), Color = a, CFrame = cc * CFrame.new(0, -0.32, -1.45), Parent = m })
-	for i, t in ipairs({ 0.5, 0.68, 0.5 }) do
-		bola(m, "Cresta", t, Color3.fromRGB(255, 70, 80), cc * CFrame.new(0, 1.38, (i - 2) * 0.42))
-	end
+	local B = kit(m, cf)
+	local amarillo, naranja = Color3.fromRGB(255, 214, 60), Color3.fromRGB(255, 140, 30)
+	local cuerpo = B("Cuerpo", Vector3.new(0, 1.35, 0), Vector3.new(2, 1.7, 2), amarillo)
+	B("Tripa", Vector3.new(0, 1.15, -1.0), Vector3.new(1.4, 1.1, 0.1), Color3.fromRGB(255, 236, 140))
+	local cabeza = B("Cabeza", Vector3.new(0, 2.75, -0.55), Vector3.new(1.5, 1.35, 1.4), amarillo)
+	B("Pico", Vector3.new(0, 2.6, -1.45), Vector3.new(0.5, 0.3, 0.45), naranja)
+	ojos(B, 0.38, 2.9, -1.25, 0.26)
+	B("Cresta", Vector3.new(0, 3.55, -0.75), Vector3.new(0.3, 0.3, 0.3), Color3.fromRGB(240, 60, 60))
+	B("Cresta", Vector3.new(0, 3.65, -0.45), Vector3.new(0.3, 0.5, 0.3), Color3.fromRGB(240, 60, 60))
 	for _, s in ipairs({ -1, 1 }) do
-		E({ Name = "Ala", Size = Vector3.new(0.9, 1.5, 1.6), Color = MJ.oscurecer(b, 0.06), CFrame = cf * CFrame.new(s * 1.45, 0.1, 0.1) * CFrame.Angles(0, 0, s * 0.35), Parent = m })
-		C({ Name = "Pata", Color = a }, 0.64, 0.45, (cf * CFrame.new(s * 0.6, -1.5, -0.25)).Position).Parent = m
+		B("Ala", Vector3.new(s * 1.12, 1.45, 0.1), Vector3.new(0.25, 1, 1.3), Color3.fromRGB(245, 196, 40))
+		B("Pata", Vector3.new(s * 0.45, 0.3, 0), Vector3.new(0.2, 0.6, 0.2), naranja)
+		B("Pie", Vector3.new(s * 0.45, 0.05, -0.15), Vector3.new(0.5, 0.1, 0.6), naranja)
 	end
-	return cuerpo, cabeza, ojos
+	B("Cola", Vector3.new(0, 1.9, 1.1), Vector3.new(0.6, 0.5, 0.3), Color3.fromRGB(245, 196, 40))
+	return cuerpo, cabeza
 end
 
 function constructores.cerdito(m, cf)
-	local b, o = Color3.fromRGB(255, 170, 192), Color3.fromRGB(245, 125, 159)
-	local cuerpo = E({ Name = "Cuerpo", Size = Vector3.new(3.5, 3, 3.8), Color = b, CFrame = cf, Parent = m })
-	local cc = cf * CFrame.new(0, 1.55, -1.25)
-	local cabeza = bola(m, "Cabeza", 2.9, b, cc)
-	P({ Name = "Hocico", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.5, 1.24, 1.24), Color = MJ.aclarar(o, 0.25),
-		CFrame = cc * CFrame.new(0, -0.3, -1.38) * CFrame.Angles(0, math.rad(90), 0), Parent = m })
+	local B = kit(m, cf)
+	local rosa, hocico = Color3.fromRGB(250, 160, 180), Color3.fromRGB(240, 120, 150)
+	local cuerpo = B("Cuerpo", Vector3.new(0, 1.5, 0), Vector3.new(2.4, 1.8, 3), rosa)
+	local cabeza = B("Cabeza", Vector3.new(0, 1.95, -1.9), Vector3.new(1.8, 1.6, 1.3), rosa)
+	B("Hocico", Vector3.new(0, 1.65, -2.7), Vector3.new(0.95, 0.6, 0.3), hocico)
 	for _, s in ipairs({ -1, 1 }) do
-		bola(m, "Nariz", 0.22, Color3.fromRGB(138, 45, 76), cc * CFrame.new(s * 0.2, -0.3, -1.64))
-		W({ Name = "Oreja", Size = Vector3.new(0.3, 0.9, 0.8), Color = o, CFrame = cc * CFrame.new(s * 0.85, 1.2, 0.1) * CFrame.Angles(0, math.rad(90), s * -0.45), Parent = m })
+		B("Nariz", Vector3.new(s * 0.2, 1.65, -2.87), Vector3.new(0.18, 0.22, 0.05), Color3.fromRGB(140, 50, 80))
+		B("Oreja", Vector3.new(s * 0.6, 2.88, -1.75), Vector3.new(0.5, 0.35, 0.2), hocico)
+		B("PuntaOreja", Vector3.new(s * 0.7, 2.75, -2.0), Vector3.new(0.3, 0.2, 0.3), hocico)
 	end
-	local ojos = { MJ.ojo(m, cc * CFrame.new(-0.55, 0.28, -1.08), 0.76), MJ.ojo(m, cc * CFrame.new(0.55, 0.28, -1.08), 0.76) }
-	MJ.mofletes(m, cc, 1.0, 0.6, -1.08)
+	ojos(B, 0.45, 2.25, -2.56, 0.26)
 	for _, sx in ipairs({ -1, 1 }) do
 		for _, sz in ipairs({ -1, 1 }) do
-			C({ Name = "Pata", Color = o }, 0.84, 0.6, (cf * CFrame.new(sx * 0.85, -1.35, sz * 0.9)).Position).Parent = m
+			B("Pata", Vector3.new(sx * 0.75, 0.3, sz * 1.05), Vector3.new(0.6, 0.6, 0.6), rosa)
+			B("Pezuna", Vector3.new(sx * 0.75, 0.05, sz * 1.05), Vector3.new(0.62, 0.1, 0.62), Color3.fromRGB(150, 80, 90))
 		end
 	end
-	bola(m, "Cola", 0.55, o, cf * CFrame.new(0, 0.4, 1.95))
-	return cuerpo, cabeza, ojos
+	B("Cola", Vector3.new(0, 2.0, 1.6), Vector3.new(0.2, 0.2, 0.25), hocico)
+	B("Cola", Vector3.new(0.12, 2.15, 1.72), Vector3.new(0.2, 0.2, 0.2), hocico)
+	return cuerpo, cabeza
+end
+
+function constructores.tortuga(m, cf)
+	local B = kit(m, cf)
+	local piel, caparazon, claro = Color3.fromRGB(120, 210, 110), Color3.fromRGB(40, 150, 70), Color3.fromRGB(90, 200, 100)
+	local cuerpo = B("Caparazon", Vector3.new(0, 0.95, 0), Vector3.new(2.8, 0.8, 3), caparazon)
+	B("Caparazon", Vector3.new(0, 1.6, 0), Vector3.new(2.2, 0.55, 2.4), caparazon)
+	B("Caparazon", Vector3.new(0, 2.05, 0), Vector3.new(1.4, 0.35, 1.6), caparazon)
+	B("Borde", Vector3.new(0, 0.6, 0), Vector3.new(2.9, 0.15, 3.1), Color3.fromRGB(230, 220, 150))
+	-- Placas del caparazón: bloques finos más claros.
+	for _, p in ipairs({ { -0.45, -0.5 }, { 0.45, -0.5 }, { -0.45, 0.5 }, { 0.45, 0.5 } }) do
+		B("Placa", Vector3.new(p[1], 1.9, p[2]), Vector3.new(0.6, 0.05, 0.7), claro)
+	end
+	B("Placa", Vector3.new(0, 2.24, 0), Vector3.new(0.7, 0.05, 0.8), claro)
+	local cabeza = B("Cabeza", Vector3.new(0, 1.15, -2.0), Vector3.new(0.95, 0.85, 1.05), piel)
+	ojos(B, 0.28, 1.3, -2.53, 0.22)
+	B("Boca", Vector3.new(0, 0.92, -2.54), Vector3.new(0.4, 0.06, 0.04), Color3.fromRGB(60, 120, 60))
+	for _, sx in ipairs({ -1, 1 }) do
+		for _, sz in ipairs({ -1, 1 }) do
+			B("Pata", Vector3.new(sx * 1.25, 0.3, sz * 1.1), Vector3.new(0.75, 0.6, 0.75), piel)
+		end
+	end
+	B("Cola", Vector3.new(0, 0.8, 1.7), Vector3.new(0.35, 0.3, 0.5), piel)
+	return cuerpo, cabeza
+end
+
+function constructores.jirafa(m, cf)
+	local B = kit(m, cf)
+	local piel, mancha, pezuna = Color3.fromRGB(245, 190, 80), Color3.fromRGB(170, 100, 40), Color3.fromRGB(80, 55, 40)
+	local cuerpo = B("Cuerpo", Vector3.new(0, 3.1, 0.2), Vector3.new(1.6, 1.5, 2.6), piel)
+	for _, sx in ipairs({ -1, 1 }) do
+		for _, sz in ipairs({ -1, 1 }) do
+			B("Pata", Vector3.new(sx * 0.5, 1.2, 0.2 + sz * 0.9), Vector3.new(0.4, 2.4, 0.4), piel)
+			B("Pezuna", Vector3.new(sx * 0.5, 0.12, 0.2 + sz * 0.9), Vector3.new(0.44, 0.24, 0.44), pezuna)
+		end
+	end
+	local cuello = cf * CFrame.new(0, 4.9, -0.85) * CFrame.Angles(math.rad(-12), 0, 0)
+	MJ.parte({ Name = "Cuello", Size = Vector3.new(0.7, 3.2, 0.7), Color = piel, CFrame = cuello, Parent = m })
+	local cabeza = B("Cabeza", Vector3.new(0, 6.6, -1.55), Vector3.new(0.8, 0.8, 1.3), piel)
+	B("Morro", Vector3.new(0, 6.45, -2.25), Vector3.new(0.7, 0.55, 0.3), Color3.fromRGB(230, 170, 90))
+	for _, s in ipairs({ -1, 1 }) do
+		-- Ojos a los lados de la cabeza, como en la jirafa real.
+		B("Ojo", Vector3.new(s * 0.42, 6.75, -1.8), Vector3.new(0.06, 0.24, 0.22), MJ.Paleta.Negro)
+		B("Brillo", Vector3.new(s * 0.45, 6.82, -1.86), Vector3.new(0.03, 0.08, 0.08), MJ.Paleta.Blanco)
+	end
+	for _, s in ipairs({ -1, 1 }) do
+		B("Cuerno", Vector3.new(s * 0.22, 7.2, -1.35), Vector3.new(0.16, 0.4, 0.16), piel)
+		B("PuntaCuerno", Vector3.new(s * 0.22, 7.45, -1.35), Vector3.new(0.22, 0.14, 0.22), pezuna)
+		B("Oreja", Vector3.new(s * 0.55, 6.95, -1.2), Vector3.new(0.35, 0.18, 0.2), piel)
+	end
+	-- Manchas: bloques finos que sobresalen 0,03 de cada lado del cuerpo y del cuello.
+	for _, s in ipairs({ -1, 1 }) do
+		for _, p in ipairs({ { 3.4, -0.6, 0.5 }, { 2.8, 0.3, 0.6 }, { 3.5, 0.9, 0.45 }, { 2.75, -0.3, 0.4 } }) do
+			B("Mancha", Vector3.new(s * 0.81, p[1], 0.2 + p[2]), Vector3.new(0.04, p[3], p[3]), mancha)
+		end
+	end
+	for _, y in ipairs({ 4.2, 5.0, 5.8 }) do
+		MJ.parte({ Name = "Mancha", Size = Vector3.new(0.74, 0.35, 0.3), Color = mancha,
+			CFrame = cuello * CFrame.new(0, y - 4.9, 0.25), Parent = m })
+	end
+	B("Crin", Vector3.new(0, 5.2, -0.5), Vector3.new(0.2, 2.2, 0.2), mancha)
+	B("Cola", Vector3.new(0, 3.1, 1.6), Vector3.new(0.12, 1, 0.12), piel)
+	B("Borla", Vector3.new(0, 2.5, 1.6), Vector3.new(0.25, 0.35, 0.25), pezuna)
+	return cuerpo, cabeza
 end
 
 function constructores.zorro(m, cf)
-	local b, bl, os = Color3.fromRGB(255, 138, 50), Color3.fromRGB(255, 244, 230), Color3.fromRGB(90, 42, 20)
-	local cuerpo = E({ Name = "Cuerpo", Size = Vector3.new(2.8, 2.7, 3.4), Color = b, CFrame = cf, Parent = m })
-	E({ Name = "Pecho", Size = Vector3.new(2, 2.1, 1.6), Color = bl, CFrame = cf * CFrame.new(0, 0.05, -0.95), Parent = m })
-	local cc = cf * CFrame.new(0, 1.95, -0.85)
-	local cabeza = bola(m, "Cabeza", 2.76, b, cc)
-	E({ Name = "Hocico", Size = Vector3.new(1.5, 1.1, 1.5), Color = bl, CFrame = cc * CFrame.new(0, -0.45, -0.95), Parent = m })
-	bola(m, "Nariz", 0.4, MJ.Paleta.Pupila, cc * CFrame.new(0, -0.25, -1.68))
+	local B = kit(m, cf)
+	local naranja, blanco, oscuro = Color3.fromRGB(245, 120, 40), Color3.fromRGB(250, 245, 235), Color3.fromRGB(70, 40, 30)
+	local cuerpo = B("Cuerpo", Vector3.new(0, 1.55, 0.1), Vector3.new(1.5, 1.3, 2.4), naranja)
+	B("Pecho", Vector3.new(0, 1.4, -1.12), Vector3.new(1.0, 0.9, 0.1), blanco)
+	local cabeza = B("Cabeza", Vector3.new(0, 2.45, -1.35), Vector3.new(1.4, 1.15, 1.1), naranja)
+	B("Morro", Vector3.new(0, 2.2, -2.1), Vector3.new(0.7, 0.5, 0.5), blanco)
+	B("Nariz", Vector3.new(0, 2.33, -2.38), Vector3.new(0.22, 0.18, 0.06), MJ.Paleta.Negro)
+	B("Mejillas", Vector3.new(0, 2.15, -1.6), Vector3.new(1.5, 0.45, 0.6), blanco)
+	ojos(B, 0.36, 2.62, -1.92, 0.24)
 	for _, s in ipairs({ -1, 1 }) do
-		local oreja = cc * CFrame.new(s * 0.78, 1.25, 0.05) * CFrame.Angles(0, math.rad(90), s * -0.28)
-		W({ Name = "Oreja", Size = Vector3.new(0.4, 1.4, 1.1), Color = b, CFrame = oreja, Parent = m })
-		W({ Name = "PuntaOreja", Size = Vector3.new(0.42, 0.55, 0.45), Color = os, CFrame = oreja * CFrame.new(0, 0.45, 0.32), Parent = m })
+		-- Oreja en escalones: el triángulo de píxel.
+		B("Oreja", Vector3.new(s * 0.45, 3.2, -1.25), Vector3.new(0.5, 0.35, 0.25), naranja)
+		B("Oreja", Vector3.new(s * 0.45, 3.5, -1.25), Vector3.new(0.3, 0.3, 0.25), oscuro)
+		B("Oreja", Vector3.new(s * 0.45, 3.72, -1.25), Vector3.new(0.12, 0.15, 0.25), oscuro)
 	end
-	local ojos = { MJ.ojo(m, cc * CFrame.new(-0.55, 0.22, -1.05), 0.76), MJ.ojo(m, cc * CFrame.new(0.55, 0.22, -1.05), 0.76) }
-	MJ.mofletes(m, cc, 0.95, 0.52, -1.1)
 	for _, sx in ipairs({ -1, 1 }) do
 		for _, sz in ipairs({ -1, 1 }) do
-			C({ Name = "Pata", Color = os }, 0.68, 0.55, (cf * CFrame.new(sx * 0.7, -1.3, sz * 0.85)).Position).Parent = m
+			B("Pata", Vector3.new(sx * 0.45, 0.45, 0.1 + sz * 0.8), Vector3.new(0.35, 0.9, 0.35), oscuro)
 		end
 	end
-	-- La cola enorme y esponjosa es el rasgo que lo hace reconocible.
-	local cola = cf * CFrame.new(0, 0.9, 1.9) * CFrame.Angles(math.rad(-40), 0, 0)
-	E({ Name = "Cola", Size = Vector3.new(1.5, 1.5, 3), Color = b, CFrame = cola * CFrame.new(0, 0, 0.6), Parent = m })
-	bola(m, "PuntaCola", 1.15, bl, cola * CFrame.new(0, 0, 2.05))
-	return cuerpo, cabeza, ojos
+	local cola = cf * CFrame.new(0, 2.0, 1.5) * CFrame.Angles(math.rad(35), 0, 0)
+	MJ.parte({ Name = "Cola", Size = Vector3.new(0.85, 0.85, 1.6), Color = naranja, CFrame = cola * CFrame.new(0, 0, 0.6), Parent = m })
+	MJ.parte({ Name = "PuntaCola", Size = Vector3.new(0.75, 0.75, 0.6), Color = blanco, CFrame = cola * CFrame.new(0, 0, 1.65), Parent = m })
+	return cuerpo, cabeza
 end
 
-function constructores.dragoncito(m, cf)
-	local b, v, oro, ala = Color3.fromRGB(185, 140, 255), Color3.fromRGB(255, 231, 163), MJ.Paleta.Oro, Color3.fromRGB(255, 122, 217)
-	local cuerpo = E({ Name = "Cuerpo", Size = Vector3.new(3, 3, 3.4), Color = b, CFrame = cf, Parent = m })
-	E({ Name = "Tripa", Size = Vector3.new(2.1, 2.3, 1.8), Color = v, CFrame = cf * CFrame.new(0, -0.1, -0.75), Parent = m })
-	local cc = cf * CFrame.new(0, 2.15, -0.7)
-	local cabeza = bola(m, "Cabeza", 2.9, b, cc)
-	E({ Name = "Hocico", Size = Vector3.new(1.7, 1.2, 1.5), Color = MJ.aclarar(b, 0.3), CFrame = cc * CFrame.new(0, -0.4, -1.0), Parent = m })
-	for _, s in ipairs({ -1, 1 }) do
-		bola(m, "Nariz", 0.2, Color3.fromRGB(74, 42, 122), cc * CFrame.new(s * 0.25, -0.25, -1.68))
-		W({ Name = "Cuerno", Size = Vector3.new(0.35, 1, 0.6), Color = oro, Material = Enum.Material.Neon,
-			CFrame = cc * CFrame.new(s * 0.6, 1.4, 0.3) * CFrame.Angles(0, math.rad(180), s * -0.3), Parent = m })
-		E({ Name = "Ala", Size = Vector3.new(2.6, 1.9, 0.3), Color = ala, Transparency = 0.1,
-			CFrame = cf * CFrame.new(s * 2.2, 1.3, 0.6) * CFrame.Angles(0, s * -0.4, s * 0.45), Parent = m })
-		C({ Name = "Pata", Color = MJ.oscurecer(b, 0.15) }, 0.76, 0.5, (cf * CFrame.new(s * 0.7, -1.45, -0.3)).Position).Parent = m
-	end
-	local ojos = { MJ.ojo(m, cc * CFrame.new(-0.56, 0.18, -1.08), 0.84), MJ.ojo(m, cc * CFrame.new(0.56, 0.18, -1.08), 0.84) }
-	MJ.mofletes(m, cc, 1.0, 0.6, -1.1)
-	for i = 0, 2 do
-		W({ Name = "Pua", Size = Vector3.new(0.3, 0.7, 0.8), Color = oro,
-			CFrame = cf * CFrame.new(0, 1.7 - i * 0.55, 1.2 + i * 0.35) * CFrame.Angles(math.rad(-25 - i * 15), 0, 0), Parent = m })
-	end
-	W({ Name = "Cola", Size = Vector3.new(0.9, 1, 2.6), Color = b, CFrame = cf * CFrame.new(0, -0.8, 2.4) * CFrame.Angles(0, math.rad(180), 0), Parent = m })
-	return cuerpo, cabeza, ojos
-end
-
--- Construye la skin en "origen" (centro del cuerpo). Devuelve modelo, cabeza y zona para detectar comida.
+-- Construye la skin apoyada en "origen". Devuelve modelo, cabeza y una zona invisible para clics o contactos.
 function Mascotas.construir(id, origen, giroY)
 	local constructor = constructores[id]
 	assert(constructor, "No hay skin para " .. tostring(id))
 	local m = Instance.new("Model")
 	m.Name = id
 	local cf = CFrame.new(origen) * CFrame.Angles(0, giroY or 0, 0)
-	local cuerpo, cabeza, ojos = constructor(m, cf)
-	-- Zona invisible y generosa: acertar debe ser fácil.
-	local zona = P({ Name = "ZonaComer", Size = Vector3.new(6, 7, 6), Transparency = 1, CFrame = cf * CFrame.new(0, 1, 0), Parent = m })
+	local cuerpo, cabeza = constructor(m, cf)
+	local ext = m:GetExtentsSize()
+	local zona = MJ.parte({ Name = "Zona", Size = ext + Vector3.new(1, 1, 1), Transparency = 1, CanCollide = false,
+		CFrame = CFrame.new(m:GetBoundingBox().Position), Parent = m })
 	MJ.soldar(m, cuerpo)
 	m:SetAttribute("Especie", id)
-	return m, cabeza, zona, ojos
+	return m, cabeza, zona
 end
 
--- Parpadeo: cada pocos segundos el ojo se "cierra" (el blanco toma el color de la piel). Corre en su propio hilo.
-function Mascotas.parpadear(ojos, colorPiel)
-	task.spawn(function()
-		while ojos[1] and ojos[1].Parent do
-			task.wait(2 + math.random() * 3.5)
-			for _, o in ipairs(ojos) do
-				o.Blanco.Color = colorPiel
-				o.Pupila.Transparency = 1
-				o.Brillo.Transparency = 1
-			end
-			task.wait(0.12)
-			for _, o in ipairs(ojos) do
-				if o.Parent then
-					o.Blanco.Color = MJ.Paleta.Blanco
-					o.Pupila.Transparency = 0
-					o.Brillo.Transparency = 0
-				end
-			end
-		end
-	end)
+-- Huevo voxel para tiendas: capas cuadradas que se ensanchan y estrechan, dos franjas y una gema.
+function Mascotas.huevo(colorBase, colorFranja, origen)
+	local m = Instance.new("Model")
+	m.Name = "Huevo"
+	local cf = CFrame.new(origen or Vector3.new()) * CFrame.Angles(0, math.rad(45), 0)
+	local B = kit(m, cf)
+	local anchos = { 1.6, 2.3, 2.7, 2.9, 2.9, 2.7, 2.4, 2.0, 1.4, 0.8 }
+	local raiz
+	for i, w in ipairs(anchos) do
+		local franja = (i == 4 or i == 7)
+		local p = B("Capa", Vector3.new(0, 0.25 + (i - 1) * 0.5, 0), Vector3.new(w, 0.5, w), franja and colorFranja or colorBase)
+		if i == 1 then raiz = p end
+	end
+	B("Gema", Vector3.new(0, 2.75, -1.48), Vector3.new(0.7, 0.7, 0.12), MJ.Paleta.Blanco)
+	B("GemaCentro", Vector3.new(0, 2.75, -1.55), Vector3.new(0.4, 0.4, 0.06), colorFranja)
+	MJ.soldar(m, raiz)
+	return m
+end
+
+-- Lista de ids de skins disponibles (para añadir una nueva, crea constructores.<id> y su entrada en ESPECIES).
+function Mascotas.disponibles()
+	local t = {}
+	for id in pairs(constructores) do table.insert(t, id) end
+	table.sort(t)
+	return t
 end
 
 return Mascotas

@@ -1,30 +1,17 @@
 --[[
-	Escenario: el mundo de bloques estilo simulador.
-	Terrazas con studs y tierra pixelada, biomas al fondo, árboles de cubos, caminos,
-	vallas, santuario de cristal, máquina de hielo con cartel de evento, puesto de vender,
-	pedestales con anillo de rareza y cesto de fruta.
+	Escenario: piezas de mapa en el estilo "simulador de bloques".
+	No es un mapa: son las piezas con las que se monta cualquiera (suelo a cuadros con studs,
+	mesetas con el borde de césped que gotea, agua, caminos, vegetación de bloques, rocas, vallas).
 
 	Dónde va: ModuleScript en ReplicatedStorage, con el nombre "Escenario" (junto a "ModeloJugoso").
-	Todo se construye con Parts ancladas; las texturas de studs/tierra se aplican si están configuradas.
+	Todas las funciones reciben el padre (Folder/Model) y posiciones en studs. Devuelven el Model.
 ]]
 
 local MJ = require(script.Parent:WaitForChild("ModeloJugoso"))
 
 local Escenario = {}
-
-Escenario.BIOMAS = {
-	pasto = { arriba = Color3.fromRGB(99, 217, 58), tierra = Color3.fromRGB(142, 86, 49) },
-	desierto = { arriba = Color3.fromRGB(246, 220, 146), tierra = Color3.fromRGB(220, 171, 96) },
-	mesa = { arriba = Color3.fromRGB(127, 207, 69), tierra = Color3.fromRGB(216, 112, 60) },
-	nieve = { arriba = Color3.fromRGB(255, 255, 255), tierra = Color3.fromRGB(138, 106, 84) },
-}
-
 local P = MJ.parte
-local azar = Random.new(20261129)
-local function ruido(a, b)
-	local v = math.sin(a * 12.9898 + b * 78.233) * 43758.5453
-	return v - math.floor(v)
-end
+local azar = Random.new(1129)
 
 local function modelo(nombre, padre)
 	local m = Instance.new("Model")
@@ -33,389 +20,210 @@ local function modelo(nombre, padre)
 	return m
 end
 
-------------------------------------------------------------------------------- suelo y caminos
+------------------------------------------------------------------------------- suelo, caminos y agua
 
--- Suelo grande de césped con studs a cuadros (la textura ya trae el tablero 2×2).
-function Escenario.suelo(padre, tam)
-	tam = tam or 1000
-	local s = P({ Name = "Suelo", Size = Vector3.new(tam, 2, tam), Color = MJ.Paleta.Cesped,
-		CFrame = CFrame.new(0, -1, 0), Parent = padre })
+-- Suelo a cuadros con studs (la textura trae el tablero de dos tonos; aquí solo se elige el color).
+function Escenario.suelo(padre, centro, tam, color)
+	local s = P({ Name = "Suelo", Size = Vector3.new(tam.X, 2, tam.Y), Color = color or MJ.Paleta.Cesped,
+		CFrame = CFrame.new(centro - Vector3.new(0, 1, 0)), Parent = padre })
 	MJ.studs(s)
 	return s
 end
 
--- Camino naranja a cuadros entre dos esquinas (x0,z0)-(x1,z1).
-function Escenario.camino(padre, x0, z0, x1, z1)
-	local c = P({ Name = "Camino", Size = Vector3.new(math.abs(x1 - x0), 0.2, math.abs(z1 - z0)), Color = MJ.Paleta.Camino,
-		CanCollide = false, CFrame = CFrame.new((x0 + x1) / 2, 0.1, (z0 + z1) / 2), Parent = padre })
+-- Franja de suelo de otro color (camino de arena, naranja...) entre dos esquinas, apenas elevada.
+function Escenario.camino(padre, x0, z0, x1, z1, color, y)
+	local c = P({ Name = "Camino", Size = Vector3.new(math.abs(x1 - x0), 0.2, math.abs(z1 - z0)), Color = color or MJ.Paleta.Arena,
+		CFrame = CFrame.new((x0 + x1) / 2, (y or 0) + 0.1, (z0 + z1) / 2), Parent = padre })
 	MJ.studs(c)
 	return c
 end
 
-function Escenario.valla(padre, desde, hasta, color)
-	color = color or MJ.Paleta.MaderaOscura
-	local m = modelo("Valla", padre)
-	local dir = hasta - desde
-	local n = math.max(1, math.floor(dir.Magnitude / 2.5))
-	for i = 0, n do
-		local p = desde + dir * (i / n)
-		P({ Name = "Poste", Size = Vector3.new(0.5, 1.8, 0.5), Color = color, CFrame = CFrame.new(p + Vector3.new(0, 0.9, 0)), Parent = m })
+-- Agua plana de color (no Terrain): azul limpio, algo de transparencia. Su cara de arriba queda
+-- 0,05 studs por encima de "y" para que tape el suelo que haya debajo.
+function Escenario.agua(padre, x0, z0, x1, z1, y)
+	return P({ Name = "Agua", Size = Vector3.new(math.abs(x1 - x0), 1, math.abs(z1 - z0)), Color = MJ.Paleta.Agua,
+		Transparency = 0.1, Reflectance = 0.05, CanCollide = false,
+		CFrame = CFrame.new((x0 + x1) / 2, (y or 0) - 0.45, (z0 + z1) / 2), Parent = padre })
+end
+
+------------------------------------------------------------------------------- mesetas y acantilados
+
+-- Meseta de tierra con tapa de césped que sobresale y gotea por los bordes en escalones de píxel.
+-- base = centro de la cara de abajo; tam = (ancho X, alto, fondo Z).
+-- Es la pieza que da el aspecto de "cañón de bloques": úsala en filas para hacer paredes.
+function Escenario.meseta(padre, base, tam, colorCesped, colorTierra, conGoteo)
+	colorCesped = colorCesped or MJ.Paleta.Cesped
+	colorTierra = colorTierra or MJ.Paleta.Tierra
+	local m = modelo("Meseta", padre)
+	local alto = tam.Y
+	local tierra = P({ Name = "Tierra", Size = Vector3.new(tam.X, alto - 1, tam.Z), Color = colorTierra,
+		CFrame = CFrame.new(base + Vector3.new(0, (alto - 1) / 2, 0)), Parent = m })
+	MJ.studs(tierra, MJ.CARAS_LADOS)
+	local tapa = P({ Name = "Cesped", Size = Vector3.new(tam.X + 0.4, 1.2, tam.Z + 0.4), Color = colorCesped,
+		CFrame = CFrame.new(base + Vector3.new(0, alto - 0.6, 0)), Parent = m })
+	MJ.studs(tapa, MJ.CARAS_TODAS)
+
+	if conGoteo ~= false then
+		-- Goteo: tiras de césped de 2 studs que cuelgan 1-3 studs por cada lado.
+		local yTop = base.Y + alto - 1.2
+		local function tira(pos, ancho, eje)
+			local largo = ({ 0.6, 1.2, 1.2, 2, 2.8 })[azar:NextInteger(1, 5)]
+			local tamTira = eje == "x" and Vector3.new(ancho, largo, 0.25) or Vector3.new(0.25, largo, ancho)
+			local p = P({ Name = "Goteo", Size = tamTira, Color = colorCesped, CanCollide = false,
+				CFrame = CFrame.new(pos - Vector3.new(0, largo / 2, 0)), Parent = m })
+			MJ.studs(p, MJ.CARAS_LADOS, 8)
+		end
+		for x = -tam.X / 2 + 1, tam.X / 2 - 1, 2 do
+			tira(Vector3.new(base.X + x, yTop, base.Z - tam.Z / 2 - 0.12), 2, "x")
+			tira(Vector3.new(base.X + x, yTop, base.Z + tam.Z / 2 + 0.12), 2, "x")
+		end
+		for z = -tam.Z / 2 + 1, tam.Z / 2 - 1, 2 do
+			tira(Vector3.new(base.X - tam.X / 2 - 0.12, yTop, base.Z + z), 2, "z")
+			tira(Vector3.new(base.X + tam.X / 2 + 0.12, yTop, base.Z + z), 2, "z")
+		end
 	end
-	local mitad = desde + dir / 2
-	local orient = CFrame.lookAt(mitad, hasta)
-	for _, y in ipairs({ 0.7, 1.35 }) do
-		P({ Name = "Travesano", Size = Vector3.new(0.3, 0.35, dir.Magnitude), Color = MJ.aclarar(color, 0.2),
-			CFrame = orient + Vector3.new(0, y, 0), Parent = m })
+	return m
+end
+
+-- Pared de mesetas escalonadas a lo largo de X: varias mesetas de alturas distintas pegadas.
+function Escenario.pared(padre, desdeX, hastaX, z, fondo, altoMin, altoMax, colorCesped, colorTierra)
+	local m = modelo("Pared", padre)
+	local x = desdeX
+	while x < hastaX do
+		local ancho = math.min(azar:NextInteger(2, 4) * 4, hastaX - x)
+		local alto = azar:NextInteger(math.floor(altoMin / 2), math.floor(altoMax / 2)) * 2
+		Escenario.meseta(m, Vector3.new(x + ancho / 2, 0, z), Vector3.new(ancho, alto, fondo), colorCesped, colorTierra)
+		x = x + ancho
 	end
 	return m
 end
 
 ------------------------------------------------------------------------------- vegetación
 
-function Escenario.arbol(padre, pos, escala)
+-- Árbol de selva: tronco escalonado, copas planas en capas y lianas colgando.
+function Escenario.arbolSelva(padre, pos, alto)
+	alto = alto or 9
+	local m = modelo("ArbolSelva", padre)
+	local tronco = MJ.Paleta.MaderaOscura
+	P({ Name = "Tronco", Size = Vector3.new(1.4, alto * 0.55, 1.4), Color = tronco, CFrame = CFrame.new(pos + Vector3.new(0, alto * 0.275, 0)), Parent = m })
+	P({ Name = "Tronco", Size = Vector3.new(1.1, alto * 0.5, 1.1), Color = tronco, CFrame = CFrame.new(pos + Vector3.new(0.4, alto * 0.75, 0.2)), Parent = m })
+	for _, r in ipairs({ { -1.6, 0.5, 0 }, { 1.4, 0.45, 0.8 } }) do
+		P({ Name = "Rama", Size = Vector3.new(2.6, 0.6, 0.6), Color = tronco,
+			CFrame = CFrame.new(pos + Vector3.new(r[1] * 0.6, alto * 0.7, r[3])) * CFrame.Angles(0, 0, r[1] > 0 and -r[2] or r[2]), Parent = m })
+	end
+	local copas = {
+		{ Vector3.new(0.4, alto, 0.2), Vector3.new(7, 1, 6), MJ.Paleta.Hoja },
+		{ Vector3.new(-2.2, alto - 1.2, -0.5), Vector3.new(4, 0.9, 4), MJ.Paleta.HojaClara },
+		{ Vector3.new(2.6, alto - 0.9, 1.4), Vector3.new(4, 0.9, 3.5), MJ.Paleta.HojaClara },
+		{ Vector3.new(0.6, alto + 0.9, 0), Vector3.new(4, 0.9, 3.5), MJ.Paleta.HojaClara },
+	}
+	for _, c in ipairs(copas) do
+		local hoja = P({ Name = "Copa", Size = c[2], Color = c[3], CFrame = CFrame.new(pos + c[1]), Parent = m })
+		MJ.studs(hoja, MJ.CARAS_TODAS, 4)
+		-- Lianas: tiras finas que cuelgan del borde de la copa.
+		for _ = 1, 3 do
+			local lx = (azar:NextNumber() - 0.5) * (c[2].X - 0.6)
+			local lz = (azar:NextNumber() > 0.5 and 1 or -1) * (c[2].Z / 2 - 0.2)
+			local largo = 1.5 + azar:NextNumber() * 3
+			P({ Name = "Liana", Size = Vector3.new(0.2, largo, 0.2), Color = Color3.fromRGB(60, 150, 60), CanCollide = false,
+				CFrame = CFrame.new(pos + c[1] + Vector3.new(lx, -c[2].Y / 2 - largo / 2, lz)), Parent = m })
+		end
+	end
+	return m
+end
+
+-- Árbol de cubos sencillo (bosque, granja).
+function Escenario.arbolCubos(padre, pos, escala)
 	local t = escala or 1
 	local m = modelo("Arbol", padre)
-	P({ Name = "Tronco", Size = Vector3.new(1.6, 5, 1.6) * t, Color = MJ.Paleta.MaderaOscura, CFrame = CFrame.new(pos + Vector3.new(0, 2.5 * t, 0)), Parent = m })
-	local hojas = {
-		{ Vector3.new(0, 6, 0), Vector3.new(6.5, 3.2, 6.5), Color3.fromRGB(82, 201, 47) },
-		{ Vector3.new(0.6, 8.2, 0.4), Vector3.new(4.2, 2.2, 4.2), Color3.fromRGB(100, 217, 59) },
-		{ Vector3.new(-2.2, 5, -2), Vector3.new(2.4, 2, 2.4), Color3.fromRGB(70, 184, 40) },
-	}
-	for _, h in ipairs(hojas) do
+	P({ Name = "Tronco", Size = Vector3.new(1.4, 5, 1.4) * t, Color = MJ.Paleta.Madera, CFrame = CFrame.new(pos + Vector3.new(0, 2.5 * t, 0)), Parent = m })
+	for _, h in ipairs({ { Vector3.new(0, 5.8, 0), Vector3.new(5.5, 3, 5.5), MJ.Paleta.Hoja }, { Vector3.new(0.4, 7.8, 0.3), Vector3.new(3.6, 2, 3.6), MJ.Paleta.HojaClara } }) do
 		local p = P({ Name = "Hojas", Size = h[2] * t, Color = h[3], CFrame = CFrame.new(pos + h[1] * t), Parent = m })
-		MJ.studs(p, { Enum.NormalId.Top, Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right }, 4)
+		MJ.studs(p, MJ.CARAS_TODAS, 4)
 	end
 	return m
 end
 
-function Escenario.cactus(padre, pos)
-	local m = modelo("Cactus", padre)
-	local verde = Color3.fromRGB(76, 175, 58)
-	local piezas = {
-		{ Vector3.new(0, 3, 0), Vector3.new(1.6, 6, 1.6) },
-		{ Vector3.new(1.4, 3.2, 0), Vector3.new(1.4, 1, 1) }, { Vector3.new(2, 4.4, 0), Vector3.new(1, 2.6, 1) },
-		{ Vector3.new(-1.3, 2.4, 0), Vector3.new(1.2, 1, 1) }, { Vector3.new(-1.8, 3.3, 0), Vector3.new(1, 2, 1) },
-	}
-	for _, x in ipairs(piezas) do
-		local p = P({ Name = "Cactus", Size = x[2], Color = verde, CFrame = CFrame.new(pos + x[1]), Parent = m })
-		MJ.studs(p)
+-- Palmera: tronco de segmentos alternos que se curva, hojas largas caídas y cocos.
+function Escenario.palmera(padre, pos, alto)
+	alto = alto or 10
+	local m = modelo("Palmera", padre)
+	local n = math.floor(alto / 1.2)
+	local x = 0
+	for i = 0, n - 1 do
+		x = x + 0.12 * i / n * 2
+		P({ Name = "Tronco", Size = Vector3.new(1.1, 1.15, 1.1), Color = (i % 2 == 0) and Color3.fromRGB(120, 96, 80) or Color3.fromRGB(150, 128, 108),
+			CFrame = CFrame.new(pos + Vector3.new(x, 0.6 + i * 1.15, 0)), Parent = m })
+	end
+	local cima = pos + Vector3.new(x, n * 1.15 + 0.3, 0)
+	for k = 0, 6 do
+		local a = k / 7 * math.pi * 2
+		local hoja = CFrame.new(cima) * CFrame.Angles(0, a, 0) * CFrame.Angles(math.rad(-20), 0, 0)
+		local p = P({ Name = "Hoja", Size = Vector3.new(1.4, 0.3, 5), Color = (k % 2 == 0) and MJ.Paleta.Hoja or MJ.Paleta.HojaClara,
+			CFrame = hoja * CFrame.new(0, -0.6, -2.4), Parent = m })
+		MJ.studs(p, nil, 4)
+		P({ Name = "PuntaHoja", Size = Vector3.new(1, 0.3, 1.6), Color = p.Color, CFrame = hoja * CFrame.new(0, -1.6, -5.2) * CFrame.Angles(math.rad(-35), 0, 0), Parent = m })
+	end
+	for k = 0, 2 do
+		local a = k / 3 * math.pi * 2
+		P({ Name = "Coco", Size = Vector3.new(0.6, 0.6, 0.6), Color = Color3.fromRGB(110, 70, 40),
+			CFrame = CFrame.new(cima + Vector3.new(math.cos(a) * 0.6, -0.6, math.sin(a) * 0.6)), Parent = m })
 	end
 	return m
 end
 
-function Escenario.acacia(padre, pos)
-	local m = modelo("Acacia", padre)
-	P({ Name = "Tronco", Size = Vector3.new(1, 7, 1), Color = Color3.fromRGB(154, 106, 60), CFrame = CFrame.new(pos + Vector3.new(0, 3.5, 0)), Parent = m })
-	local a = P({ Name = "Copa", Size = Vector3.new(8, 1.3, 7), Color = Color3.fromRGB(109, 193, 58), CFrame = CFrame.new(pos + Vector3.new(1.5, 7.4, 0)), Parent = m })
-	local b = P({ Name = "Copa", Size = Vector3.new(5, 1, 4.5), Color = Color3.fromRGB(127, 212, 71), CFrame = CFrame.new(pos + Vector3.new(2, 8.4, -0.5)), Parent = m })
+-- Bambú: cañas verde claro con nudos más oscuros y alguna hoja.
+function Escenario.bambu(padre, pos, cantidad)
+	local m = modelo("Bambu", padre)
+	for k = 1, cantidad or 3 do
+		local base = pos + Vector3.new((azar:NextNumber() - 0.5) * 2, 0, (azar:NextNumber() - 0.5) * 2)
+		local tramos = azar:NextInteger(4, 7)
+		for i = 0, tramos - 1 do
+			P({ Name = "Cana", Size = Vector3.new(0.6, 1.3, 0.6), Color = Color3.fromRGB(170, 215, 90), CFrame = CFrame.new(base + Vector3.new(0, 0.65 + i * 1.4, 0)), Parent = m })
+			P({ Name = "Nudo", Size = Vector3.new(0.7, 0.12, 0.7), Color = Color3.fromRGB(120, 170, 60), CFrame = CFrame.new(base + Vector3.new(0, 1.37 + i * 1.4, 0)), Parent = m })
+		end
+		P({ Name = "Hoja", Size = Vector3.new(1.6, 0.12, 0.5), Color = MJ.Paleta.HojaClara,
+			CFrame = CFrame.new(base + Vector3.new(0.7, tramos * 1.4 - 0.3, 0)) * CFrame.Angles(0, 0, math.rad(-25)), Parent = m })
+	end
+	return m
+end
+
+-- Helecho o planta baja: láminas que se abren desde el centro, con alguna flor.
+function Escenario.helecho(padre, pos, colorFlor)
+	local m = modelo("Helecho", padre)
+	for k = 0, 5 do
+		local a = k / 6 * math.pi * 2 + azar:NextNumber() * 0.3
+		P({ Name = "Hoja", Size = Vector3.new(0.7, 0.15, 2.2), Color = (k % 2 == 0) and MJ.Paleta.Hoja or MJ.Paleta.HojaClara, CanCollide = false,
+			CFrame = CFrame.new(pos + Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, a, 0) * CFrame.Angles(math.rad(30), 0, 0) * CFrame.new(0, 0, -1), Parent = m })
+	end
+	if colorFlor then
+		P({ Name = "Flor", Size = Vector3.new(0.5, 0.5, 0.5), Color = colorFlor, CFrame = CFrame.new(pos + Vector3.new(0.3, 1.1, 0.2)), Parent = m })
+	end
+	return m
+end
+
+function Escenario.roca(padre, pos, tam)
+	local t = tam or 2
+	local m = modelo("Roca", padre)
+	local a = P({ Name = "Roca", Size = Vector3.new(t * 1.4, t * 0.8, t * 1.1), Color = MJ.Paleta.Roca, CFrame = CFrame.new(pos + Vector3.new(0, t * 0.4, 0)), Parent = m })
+	local b = P({ Name = "Roca", Size = Vector3.new(t * 0.8, t * 0.6, t * 0.8), Color = MJ.aclarar(MJ.Paleta.Roca, 0.12), CFrame = CFrame.new(pos + Vector3.new(t * 0.2, t * 1.05, -t * 0.1)), Parent = m })
 	MJ.studs(a) MJ.studs(b)
 	return m
 end
 
-function Escenario.pino(padre, pos)
-	local m = modelo("Pino", padre)
-	P({ Name = "Tronco", Size = Vector3.new(1.2, 3, 1.2), Color = Color3.fromRGB(107, 74, 48), CFrame = CFrame.new(pos + Vector3.new(0, 1.5, 0)), Parent = m })
-	for _, n in ipairs({ { 6, 3.5 }, { 4.6, 5.5 }, { 3.2, 7.5 }, { 1.8, 9.2 } }) do
-		P({ Name = "Ramas", Size = Vector3.new(n[1], 2, n[1]), Color = Color3.fromRGB(47, 143, 74), CFrame = CFrame.new(pos + Vector3.new(0, n[2], 0)), Parent = m })
-		local nieve = P({ Name = "Nieve", Size = Vector3.new(n[1] * 0.86, 0.4, n[1] * 0.86), Color = MJ.Paleta.Blanco, CFrame = CFrame.new(pos + Vector3.new(0, n[2] + 1.15, 0)), Parent = m })
-		MJ.studs(nieve)
+function Escenario.valla(padre, desde, hasta, color)
+	color = color or MJ.Paleta.Madera
+	local m = modelo("Valla", padre)
+	local dir = hasta - desde
+	local n = math.max(1, math.floor(dir.Magnitude / 2.5))
+	for i = 0, n do
+		P({ Name = "Poste", Size = Vector3.new(0.5, 1.8, 0.5), Color = MJ.oscurecer(color, 0.15), CFrame = CFrame.new(desde + dir * (i / n) + Vector3.new(0, 0.9, 0)), Parent = m })
+	end
+	local orient = CFrame.lookAt(desde + dir / 2, hasta)
+	for _, y in ipairs({ 0.7, 1.35 }) do
+		P({ Name = "Travesano", Size = Vector3.new(0.3, 0.35, dir.Magnitude), Color = color, CFrame = orient + Vector3.new(0, y, 0), Parent = m })
 	end
 	return m
-end
-
-------------------------------------------------------------------------------- terrazas
-
--- Columnas escalonadas alrededor de una zona de juego plana. El borde de césped sobresale un poco
--- por arriba (la "pestaña"), que es lo que da el look de bloque de juguete.
--- opciones: zona = {xMin, xMax, zMax} (zona plana), alejarZ = hacia dónde suben (+1 = hacia +Z),
---           radio = hasta dónde construir, paso = ancho de columna.
-function Escenario.terrazas(padre, opciones)
-	opciones = opciones or {}
-	local paso = opciones.paso or 8
-	local xMin, xMax, zIni = opciones.xMin or -30, opciones.xMax or 66, opciones.zIni or 18
-	local radio = opciones.radio or 200
-	local carpeta = Instance.new("Folder")
-	carpeta.Name = "Terrazas"
-	carpeta.Parent = padre
-	local cuenta = 0
-
-	local function nivel(x, z)
-		local dx = math.max(xMin - x, x - xMax, 0)
-		local dz = math.max(z - zIni, 0)
-		if (dx == 0 and dz == 0) or z < -70 then return 0, 0 end
-		local d = math.sqrt(dx * dx + dz * dz)
-		return math.min(13, math.floor(d / 8.5) + 1 + (ruido(x, z) > 0.78 and 1 or 0)), d
-	end
-	local function bioma(x, z, d)
-		local dd = d + ruido(x * 0.3, z * 0.3) * 10
-		if dd < 36 then return "pasto" end
-		local xx = x + (ruido(z, x) - 0.5) * 30
-		if xx < -20 then return "desierto" end
-		if xx > 55 then return "nieve" end
-		return "mesa"
-	end
-
-	for x = -170, 200, paso do
-		for z = -70, 200, paso do
-			local h, d = nivel(x, z)
-			if h > 0 and math.sqrt((x - 10) ^ 2 + (z - 30) ^ 2) < radio then
-				local b = Escenario.BIOMAS[bioma(x, z, d)]
-				local alto = h * 4
-				local tono = 0.94 + ruido(x, z) * 0.06
-				local tierra = Color3.new(b.tierra.R * tono, b.tierra.G * tono, b.tierra.B * tono)
-				local col = P({ Name = "Columna", Size = Vector3.new(paso, alto - 1, paso), Color = tierra,
-					CFrame = CFrame.new(x, (alto - 1) / 2, z), Parent = carpeta })
-				MJ.lateralesTierra(col)
-				local tapa = P({ Name = "Tapa", Size = Vector3.new(paso + 0.3, 1.4, paso + 0.3), Color = b.arriba,
-					CFrame = CFrame.new(x, alto - 0.5, z), Parent = carpeta })
-				MJ.studs(tapa)
-
-				local r = ruido(x * 1.7, z * 2.3)
-				if r < 0.22 then
-					local pos = Vector3.new(x + (ruido(x, 9) - 0.5) * 3, alto + 0.2, z + (ruido(9, z) - 0.5) * 3)
-					local nombre = bioma(x, z, d)
-					if nombre == "pasto" then Escenario.arbol(carpeta, pos, 0.9 + ruido(z, x) * 0.5)
-					elseif nombre == "desierto" then Escenario.cactus(carpeta, pos)
-					elseif nombre == "mesa" then Escenario.acacia(carpeta, pos)
-					else Escenario.pino(carpeta, pos) end
-				end
-
-				cuenta = cuenta + 1
-				if cuenta % 120 == 0 then task.wait() end -- no bloquear el arranque del servidor
-			end
-		end
-	end
-	return carpeta
-end
-
-------------------------------------------------------------------------------- santuario de cristal
-
--- Montón de bloques de piedra, hielo y oro, cristales hacia fuera, corona de cuchillas doradas,
--- anillos de neón que giran y un vórtice morado encima. Es el "imán visual" del mapa.
-function Escenario.santuario(padre, centro)
-	local m = modelo("SantuarioCristal", padre)
-	local piedras = { Color3.fromRGB(143, 151, 165), Color3.fromRGB(169, 177, 189), Color3.fromRGB(116, 124, 138) }
-
-	for capa = 0, 7 do
-		local n = math.floor(22 - capa * 2.4)
-		local radio = 11 - capa * 1.25
-		for k = 1, n do
-			local a = azar:NextNumber() * math.pi * 2
-			local r = math.sqrt(azar:NextNumber()) * radio
-			local t = 2.2 + azar:NextNumber() * 2.4
-			local tipo = azar:NextNumber()
-			local color, material = piedras[k % 3 + 1], Enum.Material.SmoothPlastic
-			if tipo > 0.85 then color = MJ.Paleta.Oro
-			elseif tipo > 0.55 then color, material = Color3.fromRGB(159, 220, 255), Enum.Material.Ice end
-			local p = P({ Name = "Bloque", Size = Vector3.new(t, t, t), Color = color, Material = material,
-				CFrame = CFrame.new(centro + Vector3.new(math.cos(a) * r, capa * 2 + t / 2, math.sin(a) * r))
-					* CFrame.Angles(azar:NextNumber() * 0.5, azar:NextNumber() * 3, azar:NextNumber() * 0.5), Parent = m })
-			MJ.studs(p, nil, 4)
-		end
-	end
-
-	-- Cristales: vidrio azul con núcleo de neón, apuntando hacia fuera.
-	for k = 1, 40 do
-		local a = azar:NextNumber() * math.pi * 2
-		local alto = azar:NextNumber() * 14
-		local r = math.max(1, 10 - alto * 0.6) * (0.6 + azar:NextNumber() * 0.5)
-		local pos = centro + Vector3.new(math.cos(a) * r, alto + 1.5, math.sin(a) * r)
-		local dir = Vector3.new(math.cos(a) * r, alto * 0.6 + 6, math.sin(a) * r).Unit
-		local largo = 3 + azar:NextNumber() * 5
-		local cf = CFrame.lookAt(pos, pos + dir) * CFrame.Angles(-math.pi / 2, 0, 0) * CFrame.Angles(0, math.rad(45), 0)
-		P({ Name = "Cristal", Size = Vector3.new(1.3, largo, 1.3), Color = Color3.fromRGB(127, 208, 255), Material = Enum.Material.Glass,
-			Transparency = 0.25, CastShadow = false, CanCollide = false, CFrame = cf + dir * (largo / 2), Parent = m })
-		P({ Name = "Nucleo", Size = Vector3.new(0.45, largo * 0.85, 0.45), Color = Color3.fromRGB(205, 242, 255), Material = Enum.Material.Neon,
-			CastShadow = false, CanCollide = false, CFrame = cf + dir * (largo / 2), Parent = m })
-	end
-
-	-- Corona de cuchillas doradas.
-	for k = 0, 15 do
-		local a = k / 16 * math.pi * 2
-		local inclina = 0.5 + azar:NextNumber() * 0.5
-		local largo = 9 + azar:NextNumber() * 8
-		local dir = Vector3.new(math.cos(a) * math.sin(inclina), math.cos(inclina), math.sin(a) * math.sin(inclina))
-		local base = centro + Vector3.new(math.cos(a) * 5, 13, math.sin(a) * 5)
-		local cf = CFrame.lookAt(base, base + dir) * CFrame.Angles(-math.pi / 2, 0, 0)
-		P({ Name = "Cuchilla", Size = Vector3.new(2.2, largo, 0.5), Color = (k % 3 == 0) and Color3.fromRGB(159, 220, 255) or Color3.fromRGB(255, 211, 77),
-			Material = (k % 2 == 0) and Enum.Material.Neon or Enum.Material.SmoothPlastic, CastShadow = false, CanCollide = false,
-			CFrame = cf + dir * (largo / 2), Parent = m })
-	end
-
-	-- Anillos verdes de neón que giran (los gira el cliente).
-	for i, datos in ipairs({ { 8.5, 3.5, 0.15 }, { 11.5, 7, -0.22 }, { 9.5, 11, 0.3 }, { 13.5, 2, -0.08 } }) do
-		local anillo = MJ.anilloNeon(m, centro + Vector3.new(0, datos[2], 0), datos[1], 0.6,
-			(i % 2 == 0) and Color3.fromRGB(198, 255, 74) or Color3.fromRGB(141, 255, 60), 32)
-		anillo:PivotTo(anillo:GetPivot() * CFrame.Angles(datos[3], 0, datos[3] * 0.6))
-		MJ.marcarGiro(anillo, (i % 2 == 0 and -1 or 1) * (0.06 + i * 0.02))
-	end
-
-	-- Vórtice: esfera de ForceField (brillo animado) + núcleo de neón + partículas que giran.
-	local cv = centro + Vector3.new(-2, 24, 4)
-	P({ Name = "Vortice", Shape = Enum.PartType.Ball, Size = Vector3.new(26, 26, 26), Color = Color3.fromRGB(160, 110, 255),
-		Material = Enum.Material.ForceField, CanCollide = false, CastShadow = false, CFrame = CFrame.new(cv), Parent = m })
-	local nucleo = P({ Name = "NucleoVortice", Shape = Enum.PartType.Ball, Size = Vector3.new(8, 8, 8), Color = Color3.fromRGB(240, 225, 255),
-		Material = Enum.Material.Neon, Transparency = 0.3, CanCollide = false, CastShadow = false, CFrame = CFrame.new(cv), Parent = m })
-	local remolino = Instance.new("ParticleEmitter")
-	remolino.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	remolino.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(160, 110, 255))
-	remolino.LightEmission = 1
-	remolino.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 7), NumberSequenceKeypoint.new(1, 0) })
-	remolino.Lifetime = NumberRange.new(1.2, 2)
-	remolino.Rate = 40
-	remolino.Speed = NumberRange.new(4, 9)
-	remolino.SpreadAngle = Vector2.new(180, 180)
-	remolino.RotSpeed = NumberRange.new(-240, 240)
-	remolino.Parent = nucleo
-	local luz1 = Instance.new("PointLight") luz1.Color = Color3.fromRGB(127, 216, 255) luz1.Range = 40 luz1.Brightness = 2 luz1.Parent = nucleo
-	-- Chispas por todo el volumen del montón (el emisor va en la Part para usar su forma de caja).
-	local emisor = P({ Name = "Emisor", Size = Vector3.new(20, 14, 20), Transparency = 1, CanCollide = false, CanQuery = false,
-		CFrame = CFrame.new(centro + Vector3.new(0, 7, 0)), Parent = m })
-	local chispasMonton = MJ.aura(emisor, Color3.fromRGB(200, 240, 255), 25)
-	chispasMonton.Shape = Enum.ParticleEmitterShape.Box
-	chispasMonton.Parent = emisor
-
-	local letrero = P({ Name = "Letrero", Size = Vector3.new(1, 1, 1), Transparency = 1, CanCollide = false,
-		CFrame = CFrame.new(centro + Vector3.new(0, 1, -14)), Parent = m })
-	MJ.cartel(letrero, { { "Santuario", Color3.fromRGB(159, 232, 255) }, { "de cristal", MJ.Paleta.Blanco } }, 9, 3)
-	return m
-end
-
-------------------------------------------------------------------------------- máquina de hielo y cartel del evento
-
--- Devuelve el modelo y una función para actualizar el cartel: actualizar("EVENTO", "PRÓXIMA NEVADA EN 0:20").
-function Escenario.maquinaHielo(padre, pos)
-	local m = modelo("MaquinaHielo", padre)
-	local blanco, azul = Color3.fromRGB(234, 246, 255), Color3.fromRGB(63, 169, 255)
-	MJ.cilindro({ Name = "Base", Color = blanco, Parent = m }, 7.2, 1.4, pos + Vector3.new(0, 0.7, 0)).Parent = m
-	MJ.cilindro({ Name = "Aro", Color = azul, Parent = m }, 7.4, 0.35, pos + Vector3.new(0, 1.55, 0)).Parent = m
-	local nucleo = MJ.cilindro({ Name = "Nucleo", Color = Color3.fromRGB(159, 230, 255), Material = Enum.Material.Neon }, 2.6, 4.4, pos + Vector3.new(0, 4, 0))
-	nucleo.Parent = m
-	local vidrio = MJ.cilindro({ Name = "Vidrio", Color = Color3.fromRGB(191, 234, 255), Material = Enum.Material.Glass, Transparency = 0.5, CastShadow = false }, 6, 4.6, pos + Vector3.new(0, 4, 0))
-	vidrio.Parent = m
-	MJ.cilindro({ Name = "Tapa", Color = blanco }, 6.8, 0.9, pos + Vector3.new(0, 6.6, 0)).Parent = m
-	MJ.cilindro({ Name = "AroTapa", Color = azul }, 7, 0.3, pos + Vector3.new(0, 7.1, 0)).Parent = m
-	MJ.elipsoide({ Name = "Cupula", Size = Vector3.new(6, 2.8, 6), Color = blanco, CFrame = CFrame.new(pos + Vector3.new(0, 7.2, 0)), Parent = m })
-	local luz = Instance.new("PointLight") luz.Color = Color3.fromRGB(127, 216, 255) luz.Range = 16 luz.Brightness = 1.5 luz.Parent = nucleo
-
-	-- Copo en el frontal (mirando a -Z).
-	local placa = P({ Name = "Placa", Size = Vector3.new(2.4, 2.4, 0.2), Color = azul, CFrame = CFrame.new(pos + Vector3.new(0, 1, -3.75)), Parent = m })
-	local sg = Instance.new("SurfaceGui") sg.Face = Enum.NormalId.Front sg.Parent = placa
-	local copo = Instance.new("TextLabel")
-	copo.BackgroundTransparency = 1 copo.Size = UDim2.fromScale(1, 1) copo.Text = "❄" copo.TextScaled = true copo.TextColor3 = MJ.Paleta.Blanco
-	copo.Parent = sg
-
-	-- Consola con pantalla y botones.
-	P({ Name = "Consola", Size = Vector3.new(3.4, 2.2, 2.4), Color = Color3.fromRGB(107, 119, 144), CFrame = CFrame.new(pos + Vector3.new(5.2, 1.1, -0.5)), Parent = m })
-	P({ Name = "Pantalla", Size = Vector3.new(2.6, 1.2, 0.1), Color = Color3.fromRGB(95, 240, 200), Material = Enum.Material.Neon, CFrame = CFrame.new(pos + Vector3.new(5.2, 1.6, -1.72)), Parent = m })
-	P({ Name = "BotonRojo", Size = Vector3.new(0.5, 0.3, 0.5), Color = Color3.fromRGB(255, 79, 94), CFrame = CFrame.new(pos + Vector3.new(4.3, 2.35, -0.6)), Parent = m })
-	P({ Name = "BotonAmarillo", Size = Vector3.new(0.5, 0.3, 0.5), Color = MJ.Paleta.Oro, CFrame = CFrame.new(pos + Vector3.new(5.3, 2.35, -0.6)), Parent = m })
-
-	-- Poste con cartel flotante.
-	local poste = P({ Name = "Poste", Size = Vector3.new(0.5, 5, 0.5), Color = MJ.Paleta.MaderaOscura, CFrame = CFrame.new(pos + Vector3.new(9, 2.5, 0)), Parent = m })
-	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromScale(11, 3.2)
-	bb.StudsOffset = Vector3.new(0, 4, 0)
-	bb.MaxDistance = 250
-	bb.Adornee = poste
-	local tituloMarco = Instance.new("Frame") tituloMarco.BackgroundTransparency = 1 tituloMarco.Size = UDim2.fromScale(1, 0.58) tituloMarco.Parent = bb
-	local titulo = MJ.textoGordo(tituloMarco, "EVENTO", Enum.Font.LuckiestGuy, Color3.fromRGB(111, 216, 255), 4)
-	local grad = Instance.new("UIGradient") grad.Rotation = 90
-	grad.Color = ColorSequence.new(Color3.fromRGB(200, 244, 255), Color3.fromRGB(47, 180, 255)) grad.Parent = titulo
-	local lineaMarco = Instance.new("Frame")
-	lineaMarco.BackgroundColor3 = MJ.Paleta.Contorno lineaMarco.BackgroundTransparency = 0.25
-	lineaMarco.Position = UDim2.fromScale(0.05, 0.62) lineaMarco.Size = UDim2.fromScale(0.9, 0.36) lineaMarco.Parent = bb
-	local esq = Instance.new("UICorner") esq.CornerRadius = UDim.new(0.3, 0) esq.Parent = lineaMarco
-	local linea = MJ.textoGordo(lineaMarco, "", Enum.Font.FredokaOne, MJ.Paleta.Blanco, 0)
-	bb.Parent = poste
-
-	local function actualizar(t, l, activo)
-		titulo.Text = t
-		linea.Text = l
-		grad.Color = activo and ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 220, 255))
-			or ColorSequence.new(Color3.fromRGB(200, 244, 255), Color3.fromRGB(47, 180, 255))
-	end
-	return m, actualizar
-end
-
-------------------------------------------------------------------------------- puesto de vender
-
-function Escenario.puestoVender(padre, pos)
-	local m = modelo("PuestoVender", padre)
-	local mostrador = P({ Name = "Mostrador", Size = Vector3.new(8, 2.4, 2.6), Color = MJ.Paleta.Madera, CFrame = CFrame.new(pos + Vector3.new(0, 1.2, -1.4)), Parent = m })
-	MJ.studs(mostrador, { Enum.NormalId.Front, Enum.NormalId.Top }, 4)
-	P({ Name = "Encimera", Size = Vector3.new(8.4, 0.3, 3), Color = Color3.fromRGB(227, 168, 101), CFrame = CFrame.new(pos + Vector3.new(0, 2.5, -1.4)), Parent = m })
-	for _, sx in ipairs({ -1, 1 }) do
-		for _, sz in ipairs({ -1, 1 }) do
-			P({ Name = "Poste", Size = Vector3.new(0.4, 5.6, 0.4), Color = MJ.Paleta.MaderaOscura, CFrame = CFrame.new(pos + Vector3.new(sx * 3.8, 2.8, sz * 1.4)), Parent = m })
-		end
-	end
-	-- Toldo a rayas rojas y blancas, inclinado hacia delante, con flecos.
-	for i = 0, 8 do
-		local color = (i % 2 == 0) and Color3.fromRGB(255, 61, 79) or MJ.Paleta.Blanco
-		P({ Name = "Toldo", Size = Vector3.new(1.05, 0.4, 4.6), Color = color,
-			CFrame = CFrame.new(pos + Vector3.new(-4.2 + i * 1.05, 5.9, -0.2)) * CFrame.Angles(math.rad(-16), 0, 0), Parent = m })
-		P({ Name = "Fleco", Size = Vector3.new(1.05, 0.6, 0.2), Color = color,
-			CFrame = CFrame.new(pos + Vector3.new(-4.2 + i * 1.05, 5.05, -2.55)), Parent = m })
-	end
-	local frutas = { Color3.fromRGB(255, 70, 80), Color3.fromRGB(255, 154, 40), Color3.fromRGB(142, 224, 74), Color3.fromRGB(180, 110, 255) }
-	for i, c in ipairs(frutas) do
-		local caja = P({ Name = "Caja", Size = Vector3.new(1, 1, 1), Color = c, CFrame = CFrame.new(pos + Vector3.new(-2.2 + i * 1.3, 3.15, -1.6)), Parent = m })
-		MJ.studs(caja, nil, 2)
-	end
-	local letrero = P({ Name = "Letrero", Size = Vector3.new(6.4, 1.6, 0.3), Color = MJ.Paleta.Blanco, CFrame = CFrame.new(pos + Vector3.new(0, 7.5, 0)), Parent = m })
-	local sg = Instance.new("SurfaceGui") sg.Face = Enum.NormalId.Front sg.Parent = letrero
-	local txt = MJ.textoGordo(sg, "VENDER", Enum.Font.LuckiestGuy, Color3.fromRGB(255, 61, 79), 0)
-	txt.Parent = sg
-	local clic = Instance.new("ClickDetector") clic.MaxActivationDistance = 80 clic.Parent = mostrador
-	return m, clic
-end
-
-------------------------------------------------------------------------------- pedestal y cesto
-
--- Pedestal con aro de neón del color de la rareza, rombos que giran y silueta misteriosa
--- (con precio) mientras el animal no está desbloqueado. Devuelve modelo y la silueta.
-function Escenario.pedestal(padre, pos, colorRareza, numRombos, nombre, precio)
-	local m = modelo("Pedestal", padre)
-	MJ.cilindro({ Name = "Base", Color = Color3.fromRGB(242, 242, 251) }, 6.2, 1.1, pos + Vector3.new(0, 0.55, 0)).Parent = m
-	MJ.cilindro({ Name = "Aro", Color = colorRareza, Material = Enum.Material.Neon }, 6.5, 0.15, pos + Vector3.new(0, 1.15, 0)).Parent = m
-	MJ.cilindro({ Name = "Halo", Color = colorRareza, Material = Enum.Material.Neon, Transparency = 0.75, CanCollide = false, CastShadow = false }, 9, 0.05, pos + Vector3.new(0, 0.05, 0)).Parent = m
-	if numRombos and numRombos > 0 then
-		local rombos = Instance.new("Model") rombos.Name = "Rombos"
-		local eje = P({ Name = "Eje", Size = Vector3.new(0.2, 0.2, 0.2), Transparency = 1, CanCollide = false, CFrame = CFrame.new(pos + Vector3.new(0, 1.6, 0)), Parent = rombos })
-		for k = 0, numRombos - 1 do
-			local a = k / numRombos * math.pi * 2
-			P({ Name = "Rombo", Size = Vector3.new(0.5, 0.5, 0.5), Color = MJ.aclarar(colorRareza, 0.35), Material = Enum.Material.Neon, CanCollide = false, CastShadow = false,
-				CFrame = CFrame.new(pos + Vector3.new(math.cos(a) * 3.4, 1.6, math.sin(a) * 3.4)) * CFrame.Angles(math.rad(45), 0, math.rad(45)), Parent = rombos })
-		end
-		rombos.PrimaryPart = eje
-		rombos.Parent = m
-		MJ.marcarGiro(rombos, 0.12)
-	end
-	local silueta = Instance.new("Model") silueta.Name = "Silueta"
-	local sombra = Color3.fromRGB(27, 29, 46)
-	local cuerpo = P({ Name = "Sombra", Shape = Enum.PartType.Ball, Size = Vector3.new(3, 3, 3), Color = sombra, Transparency = 0.45, CanCollide = false, CFrame = CFrame.new(pos + Vector3.new(0, 3.6, 0)), Parent = silueta })
-	P({ Name = "Sombra", Shape = Enum.PartType.Ball, Size = Vector3.new(2.8, 2.8, 2.8), Color = sombra, Transparency = 0.45, CanCollide = false, CFrame = CFrame.new(pos + Vector3.new(0, 5.8, -0.4)), Parent = silueta })
-	MJ.cartel(cuerpo, { { "?", MJ.Paleta.Blanco } }, 3, 2.2)
-	local ancla = P({ Name = "AnclaCartel", Size = Vector3.new(0.2, 0.2, 0.2), Transparency = 1, CanCollide = false, CFrame = CFrame.new(pos + Vector3.new(0, 7, 0)), Parent = silueta })
-	MJ.cartel(ancla, { { nombre or "???", Color3.fromRGB(195, 200, 220) }, { "$" .. tostring(precio or 0), MJ.Paleta.Oro } }, 7, 2)
-	silueta.Parent = m
-	return m, silueta
-end
-
-function Escenario.cesto(padre, pos)
-	local m = modelo("Cesto", padre)
-	local cuerpo = MJ.cilindro({ Name = "Cesto", Color = Color3.fromRGB(179, 115, 63), Material = Enum.Material.WoodPlanks }, 4, 1.8, pos + Vector3.new(0, 0.9, 0))
-	cuerpo.Parent = m
-	MJ.cilindro({ Name = "Borde", Color = Color3.fromRGB(138, 85, 48) }, 4.3, 0.25, pos + Vector3.new(0, 1.85, 0)).Parent = m
-	local colores = { Color3.fromRGB(255, 70, 80), Color3.fromRGB(255, 154, 40), Color3.fromRGB(142, 224, 74), Color3.fromRGB(180, 110, 255), Color3.fromRGB(255, 111, 174) }
-	for k = 0, 6 do
-		local a = k / 7 * math.pi * 2
-		P({ Name = "Fruta", Shape = Enum.PartType.Ball, Size = Vector3.new(1.1, 1.1, 1.1), Color = colores[k % #colores + 1], CanCollide = false,
-			CFrame = CFrame.new(pos + Vector3.new(math.cos(a) * 1.05, 2.15 + (k % 2) * 0.25, math.sin(a) * 1.05)), Parent = m })
-	end
-	local clic = Instance.new("ClickDetector") clic.MaxActivationDistance = 80 clic.Parent = cuerpo
-	return m, clic, cuerpo
 end
 
 return Escenario

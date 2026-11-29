@@ -1,169 +1,135 @@
 ---
 name: roblox-modelos-jugosos
-description: 'Crea skins, mascotas, animales, objetos, escenarios, interfaces y efectos para Roblox con el estilo "simulador" colorido y jugoso que engancha: mundo de bloques con studs, terrazas de tierra pixelada, animales cabezones con ojos enormes, neón, cristales, rarezas por color, rebotes, chispas, números flotantes y botones gordos. Trae módulos Luau listos (ModeloJugoso, Mascotas, Escenario), un mundo de ejemplo completo con su HUD, texturas de studs y una imagen del resultado buscado. Úsala siempre que el usuario hable de Roblox, Roblox Studio, Luau, skins, mascotas, pets, animales, avatares, UGC, tycoon, simulador, obby, mapa, "que se vea más bonito", "más dopamina", "más llamativo", "que la gente se quede" o pase una captura de un juego de Roblox como referencia, aunque no diga la palabra "skill".'
+description: 'Kit de estilo para crear en Roblox skins de mascotas voxel, piezas de mapa y la interfaz con el aspecto de los simuladores populares: suelo a cuadros con studs, mesetas de tierra con césped que gotea, vegetación de bloques, animales hechos de bloques, tarjetas por rareza con silueta "???", tienda con huevos y probabilidades, hotbar, estadísticas con números gigantes (47.2Qi) y botones gordos con borde. Trae módulos Luau listos (ModeloJugoso, Mascotas, Escenario, InterfazJugosa), ejemplos, la textura de studs e imágenes de referencia. Úsala siempre que alguien quiera hacer en Roblox o Roblox Studio skins, mascotas, pets, animales, huevos, un mapa, una tienda, un índice o colección, una hotbar, un HUD o "que parezca un simulador de Roblox", aunque no diga la palabra "skill".'
 ---
 
-# Modelos jugosos para Roblox
+# Kit de estilo: simulador de bloques para Roblox
 
-Esta skill sirve para que Claude cree contenido de Roblox con un aspecto muy
-concreto: el de los simuladores coloridos que enganchan. Mira
-`assets/objetivo-visual.png` antes de empezar: es el resultado que se busca
-(césped de studs a cuadros, terrazas escalonadas con tierra pixelada, animales
-gorditos en pedestales con aro de rareza, una estructura de cristal brillante
-como imán visual, cartel de evento con cuenta atrás, botones gordos en los bordes).
+Esta skill no es un juego. Es un **kit de estilo**: reglas y piezas para que
+todo lo que se cree en Roblox tenga el aspecto de los simuladores populares
+(granjas de mascotas, "pet simulators", tycoons). Mira primero las imágenes de
+`assets/referencias/`:
 
-Lo que hace que este estilo funcione son tres cosas juntas:
+| Imagen | Qué enseña |
+|---|---|
+| `escaparate.png` | Mapa: suelo a cuadros con studs, mesetas con césped que gotea, camino de arena, agua, selva de bloques |
+| `skins-voxel.png` | Skins: animales hechos solo de bloques, ojos de píxel, manchas con bloques finos, huevo voxel |
+| `interfaz-hud.png` | HUD: multiplicador arriba, cartel de zona, estadísticas a la izquierda, botones, hotbar con $/s |
+| `interfaz-indice.png` | Índice: barra de progreso, tarjeta de categoría, tarjetas por color de rareza, siluetas "???" |
+| `interfaz-tienda.png` | Tienda: cabecera naranja, "Destacado", huevo con % de cada premio y botones de compra |
 
-1. **Lectura instantánea**: siluetas gorditas, colores planos y saturados, ojos
-   grandes, todo hecho de bloques. Se entiende de un vistazo, incluso en móvil.
-2. **Respuesta a todo**: cada clic, compra o bocado provoca algo (rebote,
-   chispas, sonido, número que sube). Sin respuesta, el juego parece muerto.
-3. **Progreso visible**: rarezas por color, colección "1/4", siluetas "?" con
-   precio, dinero por bocado encima de cada animal, eventos con hora.
+Todas salen de los módulos de esta skill (las de 3D se generaron ejecutándolos),
+así que es el resultado que se obtiene usándolos tal cual.
 
-Claude no genera mallas 3D, pero sí **scripts Luau que construyen todo con
-Parts** dentro de Studio. Es lo mejor para iterar: el usuario pega, pulsa Play,
-lo ve y pide "más cabeza" u "otro color".
+## Las reglas del estilo
+
+1. **Todo es de bloques.** Mapa, árboles y animales se hacen con Parts de caja.
+   Nada de esferas ni de formas lisas: lo redondo se insinúa con escalones.
+2. **Studs en todas las superficies grandes.** Suelo a cuadros de dos tonos del
+   mismo color, con studs cuadrados de esquinas redondeadas (la textura
+   `studs.png`, teñida). También en la tierra de las paredes, las copas de los
+   árboles y los caminos.
+3. **Colores vivos pero mates.** Saturados y planos, sin brillo. Prohibido el
+   neón en superficies grandes, el bloom fuerte, los aros brillantes y los
+   destellos permanentes. Si el mapa "emite luz", algo está mal: revisa
+   `MJ.ambienteJugoso` y quita el `Neon`.
+4. **El césped gotea.** Las mesetas llevan una tapa de césped que sobresale y
+   tiras de 2 studs que cuelgan 1-3 studs por los lados, en escalones de píxel.
+5. **Animales voxel con proporciones reales simplificadas**, cabeza un poco
+   grande, ojos de píxel negros con un píxel blanco de brillo, dibujos (manchas,
+   rayas, caparazón) con bloques finos pegados.
+6. **Interfaz de texto gordo**: FredokaOne blanca (o de color) con borde casi
+   negro grueso; tarjetas y botones con degradado vertical claro→oscuro del
+   mismo tono y borde grueso de ese tono oscurecido; paneles azul marino con
+   estrellitas; cada rareza con su color.
+7. **El "jugo" está en la respuesta, no en el brillo**: rebotes al tocar,
+   partículas cortas, números flotantes, contadores que hacen pop.
+
+Detalles y medidas: `references/estilo-visual.md` (3D) y `references/interfaz.md` (UI).
 
 ## Qué trae
 
 | Archivo | Dónde va en Roblox | Qué es |
 |---|---|---|
-| `assets/ModeloJugoso.lua` | ModuleScript `ModeloJugoso` en ReplicatedStorage | Piezas (parte, elipsoide, cuña, cilindro, ojo, mofletes), studs y tierra, soldar, flotar, aparecer, pop, chispas, aura, carteles, números flotantes, lanzar en arco, estela, anillo de neón, sonido, ambiente (bloom + neblina), botón gordo, pop de GUI y giros en el cliente |
-| `assets/Mascotas.lua` | ModuleScript `Mascotas` en ReplicatedStorage | 4 skins (pollito, cerdito, zorro, dragoncito), parpadeo y catálogo de especies, rarezas y mejoras |
-| `assets/Escenario.lua` | ModuleScript `Escenario` en ReplicatedStorage | Suelo, caminos, vallas, árboles de cubos, cactus, acacias, pinos nevados, terrazas por biomas, santuario de cristal, máquina de hielo con cartel de evento, puesto de vender, pedestal con rareza, cesto |
-| `assets/mundo-servidor.lua` | Script en ServerScriptService | Mundo de ejemplo completo: granja, lanzar fruta, comer, críticos, tienda, mejoras, nevada ×2 |
-| `assets/hud-cliente.lua` | LocalScript en StarterPlayer > StarterPlayerScripts | HUD: dinero, evento, Índice/Tienda/Animales, ¡Lanzar!, colección, avisos y paneles |
-| `assets/texturas/studs.png`, `tierra.png` | Subir con Asset Manager | Texturas grises para teñir; sus IDs van en `CONFIG` |
-| `assets/objetivo-visual.png` | (solo referencia) | Cómo debe verse |
-| `references/estilo-visual.md` | — | Paleta, proporciones, materiales, terrazas, biomas, santuario, iluminación |
-| `references/game-feel.md` | — | Efectos, tiempos, sonido, UI gorda y bucle de recompensas |
+| `assets/ModeloJugoso.lua` | ModuleScript `ModeloJugoso` en ReplicatedStorage | Piezas, studs, soldar, flotar, aparecer, pop, chispas, carteles, números flotantes, sonido y luz sin brillo |
+| `assets/Mascotas.lua` | ModuleScript `Mascotas` | 5 skins voxel (pollito, cerdito, tortuga, jirafa, zorro), huevo voxel, rarezas y catálogo |
+| `assets/Escenario.lua` | ModuleScript `Escenario` | Suelo, camino, agua, meseta con goteo, pared de mesetas, árbol de selva con lianas, árbol de cubos, palmera, bambú, helecho, roca, valla |
+| `assets/InterfazJugosa.lua` | ModuleScript `InterfazJugosa` | Kit de UI: botones, ventana con cabecera, sección, insignia, tarjeta de rareza, tarjeta de categoría, barra de progreso, tarjeta de huevo, hotbar, estadísticas, cartel de zona, multiplicador, números 47.2Qi |
+| `assets/ejemplo-escaparate.lua` | Script en ServerScriptService | Monta un trozo de mapa con todas las piezas y las 5 skins |
+| `assets/ejemplo-interfaz.lua` | LocalScript en StarterPlayerScripts | Enseña todo el kit de UI con datos de ejemplo |
+| `assets/texturas/studs.png` | Subir con Asset Manager | Textura gris de studs para teñir; su ID va en `texturaStuds` |
+| `assets/referencias/*.png` | (solo referencia) | Cómo debe verse |
+| `scripts/comprobar.cjs` + `scripts/roblox-simulado.lua` | (fuera de Studio) | Ejecuta los módulos con una imitación de la API de Roblox para cazar errores |
 
-Los módulos se requieren entre sí con `script.Parent`, así que los tres van
-juntos en ReplicatedStorage.
+Los módulos se requieren entre sí con `script.Parent`: los cuatro van juntos en ReplicatedStorage.
 
-## Flujo de trabajo
+## Cómo trabajar
 
-### 1. Entiende qué se pide
-- ¿Es una **skin** (animal, mascota, accesorio), un **objeto**, una **zona del
-  mapa**, la **interfaz**, un **efecto** o el **juego entero**?
-- ¿Qué rareza tiene? Decide paleta y cuánto brilla (tabla abajo).
-- Si el usuario pasa una **captura de referencia**, antes de escribir código
-  describe en 3-5 viñetas lo que ves (paleta, formas, materiales, efectos, UI)
-  para que pueda corregir el rumbo pronto. Copia el *lenguaje visual*, no los
-  personajes, nombres ni recursos de un juego concreto.
+### 1. Entiende el encargo
+- ¿Es una **skin**, una **pieza de mapa**, una **pantalla de interfaz** o varias cosas?
+- Si el usuario trae capturas de referencia, describe en 3-5 viñetas el estilo
+  (bloques, paleta, bordes, tipografía) antes de escribir código. Copia el
+  lenguaje visual, nunca los personajes, nombres o recursos de un juego concreto.
+- Si falta un dato y no bloquea, elige algo con sentido y dilo.
 
-Si falta un dato y no bloquea, elige algo con sentido y dilo. No hagas un
-interrogatorio.
-
-### 2. Parte de lo que ya existe
-- **Juego desde cero o "quiero ver cómo queda"**: entrega los tres módulos +
-  `mundo-servidor.lua` + `hud-cliente.lua` y explica dónde va cada uno. Funciona
-  al pulsar Play.
-- **Skin nueva**: añade un constructor a `Mascotas.lua` siguiendo la receta de
-  abajo y una entrada en `Mascotas.ESPECIES`. El mundo de ejemplo crea su
-  pedestal, su silueta y su tienda solo.
-- **Zona o decorado nuevo**: añade una función a `Escenario.lua` con el mismo
-  estilo (Parts ancladas, `MJ.studs` en las caras de arriba, colores de la
-  paleta, un toque de neón como mucho).
-- **Solo interfaz**: usa `MJ.botonGordo`, `MJ.textoGordo` y `MJ.popGui`.
-
-Devuelve solo lo que cambia si el usuario ya tiene los módulos, pero di en qué
-archivo va.
-
-### 3. Receta de una skin
-Lee `references/estilo-visual.md` para las medidas. Lo esencial:
-
-- **Mira a -Z** (el delante de Roblox). El centro del cuerpo es `cf`.
-- **Cuerpo** (bola o `MJ.elipsoide`) + **cabeza enorme** (60-90 % del cuerpo)
-  algo adelantada y arriba.
-- **Ojos** con `MJ.ojo` (blanco grande, pupila, brillo de neón), separados y algo bajos.
-- **Mofletes** con `MJ.mofletes`. Multiplican lo adorable.
-- **1-2 rasgos exagerados** que definan la silueta: cresta, orejas de cuña,
-  cola enorme, cuernos de neón, alas.
-- **Patas cortas** con `MJ.cilindro`.
-- **3 colores principales + acento**. `SmoothPlastic` por defecto; `Neon` solo
-  para lo que deba brillar.
-- **15-40 Parts**. El constructor devuelve `cuerpo, cabeza, ojos`;
-  `Mascotas.construir` añade la zona para comer y suelda todo al cuerpo.
+### 2. Parte de los módulos
+- **Skin nueva**: añade `constructores.<id>` en `Mascotas.lua` y su entrada en
+  `ESPECIES`. Usa la función `B(nombre, pos, tam, color)` del kit, `ojos(...)`
+  para los ojos de píxel, y apoya el animal en el suelo (y = 0 bajo las patas),
+  mirando a -Z. Devuelve `cuerpo, cabeza`. 15-45 piezas.
+- **Pieza de mapa**: añade una función a `Escenario.lua`: Parts ancladas,
+  `MJ.studs` en las caras grandes, colores de `MJ.Paleta`.
+- **Pantalla de UI**: compón con `InterfazJugosa`. Los modelos se enseñan con
+  `UI.vistaModelo` (ViewportFrame); una silueta es la misma vista con
+  `ImageColor3` negro.
+- Si el usuario ya tiene los módulos, entrega solo lo que cambia y di en qué archivo va.
 
 ```lua
-function constructores.gatito(m, cf)
-	local b = Color3.fromRGB(255, 190, 120)
-	local cuerpo = E({ Name = "Cuerpo", Size = Vector3.new(2.8, 2.6, 3.2), Color = b, CFrame = cf, Parent = m })
-	local cc = cf * CFrame.new(0, 2, -0.8)
-	local cabeza = bola(m, "Cabeza", 2.8, b, cc)
-	local ojos = { MJ.ojo(m, cc * CFrame.new(-0.55, 0.15, -1.08), 0.8), MJ.ojo(m, cc * CFrame.new(0.55, 0.15, -1.08), 0.8) }
-	MJ.mofletes(m, cc, 0.95, 0.55, -1.1)
-	-- rasgos: orejas de cuña, bigotes, cola curvada...
-	return cuerpo, cabeza, ojos
+-- Skin nueva en Mascotas.lua (patrón)
+function constructores.vaca(m, cf)
+	local B = kit(m, cf)
+	local blanco, negro, rosa = Color3.fromRGB(245, 245, 240), MJ.Paleta.Negro, Color3.fromRGB(250, 170, 180)
+	local cuerpo = B("Cuerpo", Vector3.new(0, 1.9, 0), Vector3.new(2, 1.6, 3), blanco)
+	local cabeza = B("Cabeza", Vector3.new(0, 2.3, -1.9), Vector3.new(1.4, 1.3, 1.1), blanco)
+	B("Morro", Vector3.new(0, 1.95, -2.5), Vector3.new(1.1, 0.6, 0.3), rosa)
+	ojos(B, 0.4, 2.5, -2.45, 0.24)
+	B("Mancha", Vector3.new(1.01, 2.1, 0.3), Vector3.new(0.04, 0.8, 1.1), negro) -- dibujos: bloques finos
+	-- patas, cuernos, cola...
+	return cuerpo, cabeza
 end
 ```
 
-### 4. Añade el jugo
-Lee `references/game-feel.md` si hay interacción. Mínimo:
+### 3. Comprueba antes de entregar
+- [ ] ¿Se parece a las imágenes de `assets/referencias/` en bloques, studs y colores?
+- [ ] ¿Cero neón en superficies grandes y luz con `MJ.ambienteJugoso`?
+- [ ] ¿Skins solo de bloques, apoyadas en el suelo, mirando a -Z y soldadas a una raíz anclada?
+- [ ] ¿Texto con FredokaOne y borde; tarjetas con el color de su rareza?
+- [ ] ¿Todo lo interactivo responde (pop, chispas, número flotante, sonido)?
+- [ ] ¿IDs de sonidos e imágenes que no conoces como `TU_ID` o vacíos? No inventes IDs.
+- [ ] Si puedes ejecutar comandos: `node scripts/comprobar.cjs` (necesita `npm i fengari`)
+  ejecuta los módulos y el escaparate fuera de Studio y avisa de errores. Escribe
+  Luau que también sea Lua válido (`x = x + 1`, no `x += 1`) para que funcione.
 
-| Momento | Respuesta |
-|---|---|
-| En reposo | `MJ.flotar` + parpadeo (`Mascotas.parpadear`); nunca totalmente quieto |
-| Aparece | `MJ.aparecer` (rebote desde casi nada) + ráfaga de chispas + sonido |
-| Al tocar o comer | `MJ.pop` + `chispas:Emit()` + `MJ.numeroFlotante` + sonido corto |
-| Rareza épica o más | `MJ.aura` (chispas suaves continuas); legendario: `PointLight` |
-| Decorado que gira | `MJ.marcarGiro` (lo gira el cliente con `MJ.iniciarGirosCliente`) |
-
-Respuesta en menos de 0,1 s, animaciones de 0,1-0,4 s.
-
-### 5. Bucle de "quedarse", pero sano
-El público de Roblox es en gran parte menor de edad. Engancha con diversión,
-no con trampas:
-
-- **Sí**: recompensas pequeñas y frecuentes, críticos ocasionales, colección
-  con siluetas "?", rarezas, eventos con temporizador, metas visibles ("te
-  faltan $40"), mejoras que se notan.
-- **No**: presionar para gastar Robux, cajas de pago sin mostrar probabilidades
-  (las normas de Roblox lo exigen), castigar por no conectarse, botones
-  engañosos. Si el usuario lo pide, explica en una línea por qué no conviene y
-  ofrece una alternativa que enganche igual.
-
-### 6. Revisa antes de entregar
-- [ ] ¿Se parece a `objetivo-visual.png` en paleta, bloques y brillo?
-- [ ] ¿La silueta se entiende a 30 studs?
-- [ ] ¿Todo lo interactivo responde con movimiento + partícula + sonido?
-- [ ] ¿Las piezas de cada modelo están soldadas a una raíz anclada?
-- [ ] ¿`CanCollide = false` en lo decorativo que estorba?
-- [ ] ¿Las animaciones de decorado van en el cliente (etiqueta de giro) y no en un bucle del servidor?
-- [ ] ¿Menos de ~40 Parts por skin y menos de 31 `Highlight` en todo el juego?
-- [ ] ¿Los IDs de sonido o imagen que no conoces están como `TU_ID` o vacíos?
-  No inventes IDs de assets: casi nunca son correctos.
-- [ ] Usa solo sintaxis que también sea Lua 5.1 válido cuando sea posible
-  (`x = x + 1` en vez de `x += 1`): así se puede comprobar fuera de Studio.
+### 4. Monedas y Robux, con cabeza
+El público de Roblox es en gran parte menor de edad. Engancha con diversión:
+recompensas frecuentes, colección con siluetas, rarezas, eventos con hora. Si
+algo aleatorio se compra con Robux, **muestra las probabilidades** (las normas
+de Roblox lo exigen; por eso `UI.tarjetaHuevo` trae el botón y los % visibles) y
+decide el premio en el servidor (`ProcessReceipt`), nunca en el cliente. No
+presiones para pagar ni castigues por no conectarse.
 
 ## Puesta en marcha (díselo al usuario)
 
-1. ReplicatedStorage: tres ModuleScripts `ModeloJugoso`, `Mascotas` y `Escenario`.
-2. ServerScriptService: Script con `mundo-servidor.lua`.
-3. StarterPlayer > StarterPlayerScripts: LocalScript con `hud-cliente.lua`.
-4. Opcional: subir `studs.png` y `tierra.png` (Asset Manager > Importar) y pegar
-   los IDs en `CONFIG.texturaStuds` y `CONFIG.texturaTierra`. Sin ellas se ve con
-   colores planos.
-5. Sonidos: IDs de la Toolbox en el `CONFIG` ("munch", "coin", "fanfare").
-6. Pulsar Play. Las terrazas se construyen en segundo plano durante uno o dos segundos.
+1. ReplicatedStorage: ModuleScripts `ModeloJugoso`, `Mascotas`, `Escenario`, `InterfazJugosa`.
+2. ServerScriptService: Script con `ejemplo-escaparate.lua` (o el tuyo).
+3. StarterPlayer > StarterPlayerScripts: LocalScript con `ejemplo-interfaz.lua` (o el tuyo).
+4. Subir `assets/texturas/studs.png` (Asset Manager > Importar) y pegar el ID en
+   `texturaStuds`. Sin la textura se verá con colores planos.
+5. Pulsar **Play**: los scripts construyen el mapa al empezar; en modo edición no se ve nada.
 
 ## Formato de respuesta
 
-1. **Idea en 2-3 líneas**: qué vas a construir y por qué se verá bien.
-2. **Código** en bloques ```lua separados, con un comentario arriba de cada uno
-   diciendo dónde va.
-3. **Cómo probarlo**: 2-4 pasos en Studio.
-4. **Perillas para ajustar**: las 3-5 variables del `CONFIG` o de la tabla de
-   especies que más cambian el resultado.
-
-## Rarezas
-
-| Rareza | Color | Extras |
-|---|---|---|
-| Común | `#B8C2CC` gris claro | aro |
-| Raro | `#3FA9FF` azul | aro + 4 rombos que giran |
-| Épico | `#B455FF` morado | aro + 6 rombos + aura de chispas |
-| Legendario | `#FFC93C` dorado | aro + 8 rombos + aura + `PointLight` |
-| Mítico | `#FF5AC8` rosa | todo lo anterior + aura más densa |
+1. **Idea en 2-3 líneas**.
+2. **Código** en bloques ```lua separados, cada uno con un comentario arriba que diga dónde va.
+3. **Cómo probarlo** en 2-4 pasos.
+4. **Qué ajustar**: las 3-5 variables que más cambian el resultado.
