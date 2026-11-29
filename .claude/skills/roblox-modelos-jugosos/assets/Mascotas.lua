@@ -27,11 +27,14 @@ Mascotas.RAREZAS = {
 	mitico = { orden = 5, nombre = "Mítico", color = Color3.fromRGB(120, 90, 255) },
 }
 
+-- Las probabilidades suman 100 para leerlas como %. Si añades una especie, reparte de nuevo
+-- (la incubadora calcula el % real con Mascotas.probabilidadTotal, pero 100 es más claro).
 Mascotas.ESPECIES = {
-	{ id = "pollito", nombre = "Pollito", rareza = "comun", ingreso = 5, probabilidad = 45 },
-	{ id = "cerdito", nombre = "Cerdito", rareza = "comun", ingreso = 8, probabilidad = 30 },
-	{ id = "rana", nombre = "Rana", rareza = "raro", ingreso = 20, probabilidad = 15 },
-	{ id = "zorro", nombre = "Zorro", rareza = "epico", ingreso = 60, probabilidad = 8 },
+	{ id = "pollito", nombre = "Pollito", rareza = "comun", ingreso = 5, probabilidad = 40 },
+	{ id = "cerdito", nombre = "Cerdito", rareza = "comun", ingreso = 8, probabilidad = 27 },
+	{ id = "rana", nombre = "Rana", rareza = "raro", ingreso = 20, probabilidad = 13 },
+	{ id = "pinguino", nombre = "Pingüino", rareza = "raro", ingreso = 25, probabilidad = 12 },
+	{ id = "zorro", nombre = "Zorro", rareza = "epico", ingreso = 60, probabilidad = 6 },
 	{ id = "buho", nombre = "Búho Rey", rareza = "legendario", ingreso = 180, probabilidad = 2 },
 }
 
@@ -42,7 +45,6 @@ function Mascotas.especie(id)
 	return nil
 end
 
--- Devuelve una función B(nombre, pos, tam, color) que coloca bloques relativos a cf dentro de m.
 -- Probabilidad total del catálogo (para mostrar % reales en la incubadora).
 function Mascotas.probabilidadTotal()
 	local t = 0
@@ -60,9 +62,15 @@ function Mascotas.sortear(azar)
 	return Mascotas.ESPECIES[#Mascotas.ESPECIES]
 end
 
+-- Devuelve B(nombre, pos, tam, color, giro). giro (opcional) son grados como Vector3.new(x, y, z):
+-- la pieza gira sobre su propio centro (aletas abiertas, orejas inclinadas, colas levantadas).
 local function kit(m, cf)
-	return function(nombre, pos, tam, color)
-		return MJ.bloque(m, cf, pos, tam, color, nombre)
+	return function(nombre, pos, tam, color, giro)
+		local p = MJ.bloque(m, cf, pos, tam, color, nombre)
+		if giro then
+			p.CFrame = cf * CFrame.new(pos) * CFrame.Angles(math.rad(giro.X), math.rad(giro.Y), math.rad(giro.Z))
+		end
+		return p
 	end
 end
 
@@ -173,6 +181,44 @@ function constructores.buho(m, cf)
 		B("Punta", Vector3.new(x, 4.42, 0), Vector3.new(0.22, 0.3, 0.22), oro)
 	end
 	B("Gema", Vector3.new(0, 4.15, -0.47), Vector3.new(0.22, 0.18, 0.05), Color3.fromRGB(230, 50, 80))
+	return cuerpo, cabeza
+end
+
+function constructores.pinguino(m, cf)
+	local B = kit(m, cf)
+	-- Paleta: base azul noche (no negro puro, que se ve gris), secundario blanco, oscuro/acento naranja.
+	local azul, blanco = Color3.fromRGB(38, 56, 110), Color3.fromRGB(250, 250, 245)
+	local naranja, rojo = Color3.fromRGB(255, 150, 30), Color3.fromRGB(235, 60, 60)
+	-- Cuerpo erguido y en escalones: base estrecha + bloque principal (lo redondo, insinuado).
+	B("Base", Vector3.new(0, 0.45, 0), Vector3.new(1.5, 0.3, 1.3), azul)
+	local cuerpo = B("Cuerpo", Vector3.new(0, 1.45, 0), Vector3.new(1.8, 1.7, 1.6), azul)
+	-- Tripa blanca en dos bloques finos que se estrechan arriba (óvalo de píxel).
+	B("Tripa", Vector3.new(0, 1.25, -0.82), Vector3.new(1.3, 1.3, 0.04), blanco)
+	B("Tripa", Vector3.new(0, 2.0, -0.82), Vector3.new(0.9, 0.3, 0.04), blanco)
+	B("Tripa", Vector3.new(0, 0.5, -0.67), Vector3.new(1.0, 0.2, 0.04), blanco)
+	-- Cabeza un 25 % más grande de lo real, con coronilla en escalón.
+	local cabeza = B("Cabeza", Vector3.new(0, 2.95, -0.1), Vector3.new(1.6, 1.3, 1.4), azul)
+	B("Coronilla", Vector3.new(0, 3.7, -0.1), Vector3.new(1.2, 0.2, 1.0), azul)
+	-- Antifaz blanco (bloque fino) con los ojos de píxel encima.
+	B("Cara", Vector3.new(0, 2.85, -0.82), Vector3.new(1.2, 0.8, 0.04), blanco)
+	ojos(B, 0.3, 3.0, -0.84, 0.24)
+	B("Moflete", Vector3.new(-0.42, 2.66, -0.85), Vector3.new(0.24, 0.14, 0.03), Color3.fromRGB(255, 150, 160))
+	B("Moflete", Vector3.new(0.42, 2.66, -0.85), Vector3.new(0.24, 0.14, 0.03), Color3.fromRGB(255, 150, 160))
+	-- Pico en escalones.
+	B("Pico", Vector3.new(0, 2.72, -0.97), Vector3.new(0.4, 0.24, 0.3), naranja)
+	B("Pico", Vector3.new(0, 2.68, -1.17), Vector3.new(0.2, 0.14, 0.14), naranja)
+	-- Bufanda: tapa la unión cuerpo-cabeza y es el detalle propio de esta skin.
+	B("Bufanda", Vector3.new(0, 2.3, -0.05), Vector3.new(1.9, 0.3, 1.7), rojo)
+	B("BufandaCola", Vector3.new(0.55, 1.95, -0.88), Vector3.new(0.35, 0.5, 0.08), rojo)
+	B("BufandaRaya", Vector3.new(0.55, 1.8, -0.93), Vector3.new(0.35, 0.08, 0.03), blanco)
+	for _, s in ipairs({ -1, 1 }) do
+		-- Aletas un poco abiertas, colgando del hombro (girada como la cola del zorro).
+		local hombro = cf * CFrame.new(s * 0.95, 2.1, 0.05) * CFrame.Angles(0, 0, math.rad(s * 18))
+		MJ.parte({ Name = "Aleta", Size = Vector3.new(0.22, 1.3, 0.9), Color = azul, CFrame = hombro * CFrame.new(0, -0.6, 0), Parent = m })
+		B("Pata", Vector3.new(s * 0.4, 0.225, -0.15), Vector3.new(0.3, 0.15, 0.3), naranja)
+		B("Pie", Vector3.new(s * 0.42, 0.075, -0.45), Vector3.new(0.55, 0.15, 0.75), naranja)
+	end
+	B("Cola", Vector3.new(0, 0.45, 0.8), Vector3.new(0.6, 0.2, 0.4), azul)
 	return cuerpo, cabeza
 end
 

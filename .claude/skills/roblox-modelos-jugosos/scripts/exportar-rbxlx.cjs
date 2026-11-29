@@ -8,7 +8,8 @@
   Uso:   npm i fengari          (una vez)
          node scripts/exportar-rbxlx.cjs salida.rbxlx [script-servidor.lua] [script-cliente.lua] [carpeta-de-modulos]
 
-  Por defecto exporta la muestra de la isla. Las texturas de studs quedan puestas pero sin imagen:
+  Por defecto exporta la muestra de la isla. Si el script crea una Part llamada "CamaraMuestra",
+  la cámara del archivo se coloca en ella (y la Part no se guarda). Las texturas de studs quedan puestas pero sin imagen:
   sube assets/texturas/studs.png con el Asset Manager y pega esto en la barra de comandos de Studio
   (cambiando el número) para que aparezcan en todas las piezas:
     for _, t in ipairs(workspace:GetDescendants()) do if t:IsA("Texture") then t.Texture = "rbxassetid://123" end end
@@ -69,11 +70,17 @@ local function volcar(o)
   table.insert(partes, '"h":[' .. table.concat(hijos, ",") .. ']')
   return "{" .. table.concat(partes, ",") .. "}"
 end
+-- Una Part llamada "CamaraMuestra" (si existe) marca desde dónde mira la cámara al abrir el archivo.
+local camara = "null"
+for _, d in ipairs(workspace:GetDescendants()) do
+  if d.Name == "CamaraMuestra" and d:IsA("BasePart") then camara = valor(d.CFrame) d.Parent = nil break end
+end
 local raices = {}
 for _, h in ipairs(workspace.__hijos) do if CLASES[h.__clase] then table.insert(raices, volcar(h)) end end
-escribir(${JSON.stringify(tmp)}, "[" .. table.concat(raices, ",") .. "]")
+escribir(${JSON.stringify(tmp)}, '{"camara":' .. camara .. ',"arbol":[' .. table.concat(raices, ",") .. "]}")
 `);
-const arbol = JSON.parse(fs.readFileSync(tmp, "utf8"));
+const volcado = JSON.parse(fs.readFileSync(tmp, "utf8"));
+const arbol = volcado.arbol;
 fs.unlinkSync(tmp);
 
 // 2. Escribir el XML de Roblox.
@@ -145,7 +152,7 @@ function nodo(n) {
 const leer = f => fs.readFileSync(path.join(carpeta, f), "utf8");
 const script = (clase, nombre, fuenteLua) => `<Item class="${clase}" referent="RBX${ref++}"><Properties>${str("Name", nombre)}<ProtectedString name="Source">${cdata(fuenteLua)}</ProtectedString></Properties></Item>\n`;
 
-// Cámara: desde delante y arriba de la escena, mirando a su centro.
+// Cámara: la de la Part "CamaraMuestra" si el script la creó; si no, desde delante y arriba mirando al centro.
 const camId = ref++;
 const cam = [0, 46, -86, -1, 0, 0, 0, 0.88, 0.47, 0, 0.47, -0.88];
 {
@@ -156,6 +163,7 @@ const cam = [0, 46, -86, -1, 0, 0, 0, 0.88, 0.47, 0, 0.47, -0.88];
   const y = [z[1] * xx[2] - z[2] * xx[1], z[2] * xx[0] - z[0] * xx[2], z[0] * xx[1] - z[1] * xx[0]];
   cam.splice(0, 12, ...pos, xx[0], y[0], z[0], xx[1], y[1], z[1], xx[2], y[2], z[2]);
 }
+if (volcado.camara && volcado.camara.cf) cam.splice(0, 12, ...volcado.camara.cf);
 const modulos = MODULOS.filter(m => fs.existsSync(path.join(carpeta, m + ".lua"))).map(m => script("ModuleScript", m, leer(m + ".lua"))).join("");
 const xml = `<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
 <Item class="Workspace" referent="RBX${ref++}"><Properties>${str("Name", "Workspace")}<Ref name="CurrentCamera">RBX${camId}</Ref></Properties>

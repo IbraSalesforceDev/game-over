@@ -87,8 +87,12 @@ Receta (todas las de `Mascotas.lua` la siguen):
   blanco de brillo arriba a la derecha. Si el animal tiene ojos especiales, se
   exageran con bloques (la rana los lleva saltones encima de la cabeza; el búho,
   grandes y amarillos con la pupila de píxel).
-- **Dibujos** con bloques finos (0,04 de grosor) que sobresalen apenas: manchas,
-  rayas, placas, pecho blanco, mejillas.
+- **Dibujos** con bloques finos (0,03-0,06 de grosor) que sobresalen apenas: manchas,
+  rayas, placas, pecho blanco, mejillas, antifaz. Las tripas grandes pueden ir algo más gruesas (0,1).
+- **Animales oscuros** (pingüino, cuervo, pantera): azul noche o marrón muy oscuro en vez
+  de negro puro, que en Roblox se ve gris; el negro se reserva para los ojos.
+- **Piezas giradas** (aletas abiertas, orejas inclinadas, colas levantadas): quinto
+  argumento de `B`, en grados.
 - **Paleta por animal**: un color base, un secundario (tripa, morro, pecho) y un
   oscuro para pezuñas, nariz y puntas.
 - Apoyada en el suelo, mirando a -Z, 15-45 piezas, soldada a la pieza del cuerpo.

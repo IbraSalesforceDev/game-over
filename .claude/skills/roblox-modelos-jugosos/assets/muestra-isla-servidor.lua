@@ -92,7 +92,7 @@ local function construir()
 	local carpeta = Instance.new("Folder")
 	carpeta.Name = "Mascotas"
 	carpeta.Parent = mapa
-	local sitios = { Vector3.new(-7, 0, 0), Vector3.new(6, 0, 1), Vector3.new(-2, 0, 7), Vector3.new(8, 0, 9), Vector3.new(-8, 0, 10) }
+	local sitios = { Vector3.new(-7, 0, 0), Vector3.new(6, 0, 1), Vector3.new(-2, 0, 6), Vector3.new(1, 0, -2), Vector3.new(8, 0, 9), Vector3.new(-8, 0, 10) }
 	for i, e in ipairs(Mascotas.ESPECIES) do
 		Mascotas.construir(e.id, sitios[i], math.rad((i % 2 == 0) and -20 or 20)).Parent = carpeta
 	end

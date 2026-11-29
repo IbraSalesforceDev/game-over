@@ -40,7 +40,7 @@ local function mostrar(v)
 	UI.abrir(v)
 end
 
-local niveles = { pollito = 7, cerdito = 4, rana = 3, zorro = 2, buho = 1 }
+local niveles = { pollito = 7, cerdito = 4, rana = 3, pinguino = 3, zorro = 2, buho = 1 }
 local fichas = {}
 local function ficha(id)
 	if fichas[id] then fichas[id]:Destroy() end

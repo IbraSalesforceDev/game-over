@@ -418,7 +418,7 @@ function UI.incubadora(parent, datos)
 	local l = Instance.new("UIListLayout") l.FillDirection = Enum.FillDirection.Horizontal l.Padding = UDim.new(0, 8)
 	l.HorizontalAlignment = Enum.HorizontalAlignment.Center l.Parent = fila
 	for i, p in ipairs(datos.probabilidades or {}) do
-		local chip = UI.marco({ Size = UDim2.fromOffset(102, 54), LayoutOrder = i, ZIndex = 21, Parent = fila })
+		local chip = UI.marco({ Size = UDim2.new(1 / math.max(#datos.probabilidades, 1), -8, 0, 54), LayoutOrder = i, ZIndex = 21, Parent = fila })
 		UI.relleno(chip, UI.ESTILO_RAREZA[p[2]] or "madera", 3)
 		UI.esquinas(chip, UDim.new(0, 12))
 		UI.texto(chip, p[1], { Size = UDim2.new(1, -8, 0.48, 0), Position = UDim2.fromOffset(4, 3), Grosor = 2, ZIndex = 22 })

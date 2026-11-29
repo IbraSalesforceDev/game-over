@@ -31,7 +31,7 @@ Mira `assets/referencias/` (todo salió de los módulos de esta skill):
 | Imagen | Qué enseña |
 |---|---|
 | `isla.png`, `corral.png` | La muestra: isla flotante con suelo de studs, césped que gotea, casita, estanque, corral, incubadora, islotes |
-| `skins-voxel.png` | Las 5 skins voxel y el huevo |
+| `skins-voxel.png` | Las 6 skins voxel y el huevo (el pingüino lo creó otra sesión solo con esta skill) |
 | `interfaz-hud.png` | Contadores en pastilla, botones gordos, aviso con cinta |
 | `interfaz-ficha.png` | Ficha de mascota: peana redonda, nivel, barras, botones |
 | `interfaz-mochila.png` | Mochila en lista con franja de rareza |
@@ -58,11 +58,12 @@ Detalles: `references/estilo-visual.md` (3D) y `references/interfaz.md` (UI).
 | Archivo | Dónde va en Roblox | Qué es |
 |---|---|---|
 | `assets/ModeloJugoso.lua` | ModuleScript `ModeloJugoso` en ReplicatedStorage | Piezas, studs, soldar, flotar, aparecer, pop, chispas, carteles, números flotantes, sonido, luz sin brillo |
-| `assets/Mascotas.lua` | ModuleScript `Mascotas` | 5 skins voxel (pollito, cerdito, rana, zorro, búho rey), huevo voxel, rarezas, probabilidades y sorteo |
+| `assets/Mascotas.lua` | ModuleScript `Mascotas` | 6 skins voxel (pollito, cerdito, rana, pingüino, zorro, búho rey), huevo voxel, rarezas, probabilidades y sorteo |
 | `assets/Escenario.lua` | ModuleScript `Escenario` | Suelo, camino, agua, meseta con goteo, isla flotante, casita, estanque, flores, camino de piedras, incubadora, cartel, árboles, palmera, bambú, helecho, roca, valla |
 | `assets/InterfazJugosa.lua` | ModuleScript `InterfazJugosa` | Botones, contadores, cintas, etiquetas de rareza, barras, ventanas, ficha de mascota, mochila, incubadora con eclosión, avisos, números (1.25K, 47.2Qi) |
 | `assets/muestra-isla-servidor.lua` | Script en ServerScriptService | Construye la isla (si no existe) y le da vida al pulsar Play |
 | `assets/muestra-isla-cliente.lua` | LocalScript en StarterPlayerScripts | La interfaz de la muestra |
+| `assets/muestra-galeria-servidor.lua` | Script en ServerScriptService | Todas las skins en fila sobre peanas: para revisar una skin nueva |
 | `assets/texturas/studs.png` | Subir con el Asset Manager | Textura gris de studs para teñir |
 | `scripts/comprobar.cjs` | (fuera de Studio) | Ejecuta módulos y muestra con una imitación de la API de Roblox y avisa de errores |
 | `scripts/exportar-rbxlx.cjs` | (fuera de Studio) | Genera un .rbxlx con la escena ya construida, cámara colocada y scripts dentro |
@@ -74,9 +75,15 @@ Los módulos se requieren entre sí con `script.Parent`: los cuatro van juntos e
 1. **Entiende el encargo** (skin, pieza de mapa, pantalla de interfaz, escena entera).
    Si hay capturas, aplica la regla de arriba. Si falta un dato que no bloquea, decide y dilo.
 2. **Construye con los módulos.**
-   - Skin nueva: `constructores.<id>` en `Mascotas.lua` + entrada en `ESPECIES`.
-     Usa `B(nombre, pos, tam, color)` y `ojos(...)`; apoyada en el suelo, mirando
-     a -Z, 15-45 piezas; devuelve `cuerpo, cabeza`.
+   - Skin nueva (cualquier animal u objeto, aunque no exista en la skill):
+     `constructores.<id>` en `Mascotas.lua`, junto a las demás (antes de `Mascotas.construir`),
+     y su entrada en `ESPECIES`. Reparte las probabilidades para que sumen 100.
+     Usa `B(nombre, pos, tam, color, giro)` (giro opcional en grados: `Vector3.new(0, 0, 18)`
+     para abrir una aleta) y `ojos(...)`. Apoyada en el suelo (y = 0), mirando a -Z,
+     15-45 bloques visibles (el comprobador suma 1 más: la zona invisible de clic);
+     devuelve `cuerpo, cabeza`. Animales negros: usa un azul o marrón muy oscuro
+     (38,56,110), nunca negro puro, que se ve gris.
+     Para verla: exporta la galería (paso 4) y ábrela en Studio.
    - Pieza de mapa: función nueva en `Escenario.lua` (Parts ancladas, `MJ.studs`, `MJ.Paleta`).
    - Pantalla: compón con `InterfazJugosa`; los modelos se enseñan con `UI.vistaModelo`.
    - Escena: un script de servidor como `muestra-isla-servidor.lua`, con tu propia composición.
@@ -85,8 +92,9 @@ Los módulos se requieren entre sí con `script.Parent`: los cuatro van juntos e
    Escribe Luau que también sea Lua válido (`x = x + 1`, no `x += 1`).
 4. **Entrega una muestra que se vea en Studio**:
    `node scripts/exportar-rbxlx.cjs Muestra.rbxlx [servidor.lua] [cliente.lua] [carpeta]`
-   crea un archivo que al abrirlo ya enseña la escena (sin Play), con la cámara
-   apuntando a ella; al pulsar Play cobra vida.
+   crea un archivo que al abrirlo ya enseña la escena (sin Play); al pulsar Play cobra vida.
+   Para revisar skins: `node scripts/exportar-rbxlx.cjs Galeria.rbxlx muestra-galeria-servidor.lua ""`.
+   Si tu script crea una Part llamada `CamaraMuestra`, la cámara del archivo empieza ahí.
 
 ```lua
 -- Patrón de skin nueva en Mascotas.lua
